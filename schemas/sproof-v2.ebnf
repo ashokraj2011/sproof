@@ -1,0 +1,103 @@
+(* ============================================================================
+   SProof v1.1 (Wire Format 2) — Formal Grammar (EBNF)
+   Applies to:
+     1. Core SProof Model Requests        (kind = "model")
+     2. Core SProof Native Requests       (kind = "java-bytecode" | "c-cbmc")
+     3. Requirement / Clause Manifests    (compiler input -> SProof model)
+   ============================================================================ *)
+
+(* --- 1. Lexical Tokens --- *)
+
+VarName      = ASCII_LETTER_OR_US , { ASCII_ALNUM_OR_US } ;     (* 1..64 chars  *)
+ObligationId = ASCII_ALNUM , { ASCII_ALNUM | "_" | "." | ":" | "-" } ; (* 1..128 *)
+Sha256Hex    = 64 * HEX_LOWER ;
+SafeInt      = [ "-" ] , ( "0" | NONZERO_DIGIT , { DIGIT } ) ;  (* [-2^53+1, 2^53-1] *)
+BoolLit      = "true" | "false" ;
+RelPath      = (* POSIX relative path without "..", leading "/", or symlinks *) ;
+
+(* --- 2. Domains --- *)
+
+Domain       = '"bool"'
+             | '"int"'                                          (* unbounded Z *)
+             | '{"int":[' , SafeInt , "," , SafeInt , "]}" ;    (* lo <= hi    *)
+
+(* --- 3. Typed Expression Grammar (Closed, Pure, QF_LIA + Core) --- *)
+
+Expr         = BoolExpr | IntExpr ;
+
+BoolExpr     = BoolLit
+             | BoolVar
+             | '["not",' , BoolExpr , "]"
+             | '["and",' , BoolExpr , "," , BoolExpr , { "," , BoolExpr } , "]"
+             | '["or",'  , BoolExpr , "," , BoolExpr , { "," , BoolExpr } , "]"
+             | '["eq",'  , BoolExpr , "," , BoolExpr , "]"
+             | '["eq",'  , IntExpr  , "," , IntExpr  , "]"
+             | '["lt",'  , IntExpr  , "," , IntExpr  , "]"
+             | '["le",'  , IntExpr  , "," , IntExpr  , "]"
+             | '["gt",'  , IntExpr  , "," , IntExpr  , "]"
+             | '["ge",'  , IntExpr  , "," , IntExpr  , "]"
+             | '["ite",' , BoolExpr , "," , BoolExpr , "," , BoolExpr , "]" ;
+
+IntExpr      = SafeInt
+             | IntVar
+             | '["add",' , IntExpr , "," , IntExpr , { "," , IntExpr } , "]"
+             | '["sub",' , IntExpr , "," , IntExpr , "]"
+             | '["mul",' , SafeInt , "," , IntExpr , "]"        (* linear *)
+             | '["mul",' , IntExpr , "," , SafeInt , "]"        (* linear *)
+             | '["mul",' , IntExpr , "," , IntExpr , "]"        (* well-typed, unsupported/nonlinear *)
+             | '["ite",' , BoolExpr , "," , IntExpr , "," , IntExpr , "]" ;
+
+(* --- 4. Claims & Model Request --- *)
+
+Mode         = '"auto"' | '"exact"' | '"smt"' | '"certified-smt"' ;
+
+Obligation   = '{"id":' , ObligationId , ',"claim":"always","expr":'     , BoolExpr , "}"
+             | '{"id":' , ObligationId , ',"claim":"possible","expr":'   , BoolExpr , "}"
+             | '{"id":' , ObligationId , ',"claim":"equivalent","left":' , Expr , ',"right":' , Expr , "}" ;
+               (* equivalent requires sort(left) = sort(right) *)
+
+ModelRequest = '{'
+               '"version":2,'
+               '"kind":"model",'
+               [ '"mode":' , Mode , "," ]
+               '"variables":{' , [ VarName , ":" , Domain , { "," , VarName , ":" , Domain } ] , '},'
+               '"assumptions":[' , [ BoolExpr , { "," , BoolExpr } ] , '],'
+               '"obligations":[' , Obligation , { "," , Obligation } , ']'
+               '}' ;
+
+(* --- 5. Native Verification Requests --- *)
+
+ArtifactRef  = '{"path":' , RelPath , ',"sha256":' , Sha256Hex , "}" ;
+
+JavaRequest  = '{'
+               '"version":2,"kind":"java-bytecode",'
+               '"candidate":' , ArtifactRef , ','
+               '"harness":'   , ArtifactRef , ','
+               '"entryClass":' , JavaClassName , ','
+               '"unwind":' , UnwindBound , ','                  (* 1..128 *)
+               '"obligation":{"id":' , ObligationId , ',"assertionId":' , String , ',"domainNote":' , String , '}'
+               '}' ;
+
+CCbmcRequest = '{'
+               '"version":2,"kind":"c-cbmc",'
+               '"candidate":' , ArtifactRef , ','
+               '"harness":'   , ArtifactRef , ','
+               '"entryFunction":' , CIdent , ','
+               '"unwind":' , UnwindBound , ','                  (* 1..128 *)
+               '"obligation":{"id":' , ObligationId , ',"assertionId":' , String , ',"domainNote":' , String , '}'
+               '}' ;
+
+(* --- 6. Requirement / Legal Clause Decomposition Manifest (Upstream of SProof) --- *)
+
+ClauseClass  = '"formal"' | '"proxy"' | '"out_of_scope"' ;
+
+FormalRule   = '{"id":' , ObligationId , ',"sourceText":' , String , ',"class":"formal",'
+               '"guard":' , BoolExpr , ',"decision":' , Expr , '}' ;
+
+ProxyDecl    = '{"id":' , ObligationId , ',"sourceText":' , String , ',"class":"proxy",'
+               '"variable":' , VarName , ',"domain":' , Domain , ',"ownerNote":' , String , '}' ;
+
+OutOfScope   = '{"id":' , ObligationId , ',"sourceText":' , String , ',"class":"out_of_scope",'
+               '"reason":' , String , ',"reviewRoute":' , String , '}' ;
+
+ClauseEntry  = FormalRule | ProxyDecl | OutOfScope ;

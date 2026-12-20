@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sproof.dev/schemas/sproof-v2.schema.json",
+  "title": "SProof Wire Format 2 Request",
+  "description": "Strict closed JSON Schema for SProof v1.1 requests (model, java-bytecode, c-cbmc).",
+  "oneOf": [
+    { "$ref": "#/$defs/ModelRequest" },
+    { "$ref": "#/$defs/JavaBytecodeRequest" },
+    { "$ref": "#/$defs/CCbmcRequest" }
+  ],
+  "$defs": {
+    "SafeInt": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "VarName": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+    },
+    "ObligationId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "Sha256Hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Domain": {
+      "oneOf": [
+        { "const": "bool" },
+        { "const": "int" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["int"],
+          "properties": {
+            "int": {
+              "type": "array",
+              "prefixItems": [
+                { "$ref": "#/$defs/SafeInt" },
+                { "$ref": "#/$defs/SafeInt" }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        }
+      ]
+    },
+    "Expr": {
+      "oneOf": [
+        { "type": "boolean" },
+        { "$ref": "#/$defs/SafeInt" },
+        { "$ref": "#/$defs/VarName" },
+        {
+          "type": "array",
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "enum": [
+                "not", "and", "or",
+                "eq", "lt", "le", "gt", "ge",
+                "add", "sub", "mul", "ite"
+              ]
+            }
+          ],
+          "items": { "$ref": "#/$defs/Expr" }
+        }
+      ]
+    },
+    "AlwaysOrPossibleObligation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "claim", "expr"],
+      "properties": {
+        "id": { "$ref": "#/$defs/ObligationId" },
+        "claim": { "enum": ["always", "possible"] },
+        "expr": { "$ref": "#/$defs/Expr" }
+      }
+    },
+    "EquivalentObligation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "claim", "left", "right"],
+      "properties": {
+        "id": { "$ref": "#/$defs/ObligationId" },
+        "claim": { "const": "equivalent" },
+        "left": { "$ref": "#/$defs/Expr" },
+        "right": { "$ref": "#/$defs/Expr" }
+      }
+    },
+    "ModelRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "variables", "assumptions", "obligations"],
+      "properties": {
+        "version": { "const": 2 },
+        "kind": { "const": "model" },
+        "mode": { "enum": ["auto", "exact", "smt", "certified-smt"] },
+        "variables": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": { "$ref": "#/$defs/VarName" },
+          "additionalProperties": { "$ref": "#/$defs/Domain" }
+        },
+        "assumptions": {
+          "type": "array",
+          "maxItems": 128,
+          "items": { "$ref": "#/$defs/Expr" }
+        },
+        "obligations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "items": {
+            "oneOf": [
+              { "$ref": "#/$defs/AlwaysOrPossibleObligation" },
+              { "$ref": "#/$defs/EquivalentObligation" }
+            ]
+          }
+        }
+      }
+    },
+    "ArtifactRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/Sha256Hex" }
+      }
+    },
+    "NativeObligation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "assertionId", "domainNote"],
+      "properties": {
+        "id": { "$ref": "#/$defs/ObligationId" },
+        "assertionId": { "type": "string", "minLength": 1 },
+        "domainNote": { "type": "string" }
+      }
+    },
+    "JavaBytecodeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "candidate", "harness", "entryClass", "unwind", "obligation"],
+      "properties": {
+        "version": { "const": 2 },
+        "kind": { "const": "java-bytecode" },
+        "candidate": { "$ref": "#/$defs/ArtifactRef" },
+        "harness": { "$ref": "#/$defs/ArtifactRef" },
+        "entryClass": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$" },
+        "unwind": { "type": "integer", "minimum": 1, "maximum": 128 },
+        "obligation": { "$ref": "#/$defs/NativeObligation" }
+      }
+    },
+    "CCbmcRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "candidate", "harness", "entryFunction", "unwind", "obligation"],
+      "properties": {
+        "version": { "const": 2 },
+        "kind": { "const": "c-cbmc" },
+        "candidate": { "$ref": "#/$defs/ArtifactRef" },
+        "harness": { "$ref": "#/$defs/ArtifactRef" },
+        "entryFunction": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$" },
+        "unwind": { "type": "integer", "minimum": 1, "maximum": 128 },
+        "obligation": { "$ref": "#/$defs/NativeObligation" }
+      }
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sproof.dev/schemas/clause-manifest-v1.schema.json",
+  "title": "SProof Requirement / Legal Clause Decomposition Manifest",
+  "description": "Structured intermediate schema produced by SFlow or an LLM decomposer before lowering formal clauses into SProof wire-format-2 requests. Preserves 100% clause accounting (formal + proxy + out_of_scope).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "documentTitle", "variables", "assumptions", "clauses"],
+  "properties": {
+    "manifestVersion": { "const": 1 },
+    "documentTitle": { "type": "string", "minLength": 1 },
+    "documentSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "variables": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$" },
+      "additionalProperties": { "$ref": "sproof-v2.schema.json#/$defs/Domain" }
+    },
+    "assumptions": {
+      "type": "array",
+      "maxItems": 128,
+      "items": { "$ref": "sproof-v2.schema.json#/$defs/Expr" }
+    },
+    "clauses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "class", "sourceText", "guard", "decision"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$" },
+              "class": { "const": "formal" },
+              "sourceText": { "type": "string", "minLength": 1 },
+              "guard": { "$ref": "sproof-v2.schema.json#/$defs/Expr" },
+              "decision": { "$ref": "sproof-v2.schema.json#/$defs/Expr" }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "class", "sourceText", "variable", "domain", "ownerNote"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$" },
+              "class": { "const": "proxy" },
+              "sourceText": { "type": "string", "minLength": 1 },
+              "variable": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$" },
+              "domain": { "$ref": "sproof-v2.schema.json#/$defs/Domain" },
+              "ownerNote": { "type": "string", "minLength": 1 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "class", "sourceText", "reason", "reviewRoute"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$" },
+              "class": { "const": "out_of_scope" },
+              "sourceText": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string", "minLength": 1 },
+              "reviewRoute": { "enum": ["human_legal_review", "human_domain_review", "empirical_test", "holdout_eval"] }
+            }
+          }
+        ]
+      }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "completeness": { "type": "boolean", "default": true },
+        "conflicts": { "type": "boolean", "default": true },
+        "reachability": { "type": "boolean", "default": true }
+      }
+    }
+  }
+}
