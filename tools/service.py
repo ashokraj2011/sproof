@@ -34,15 +34,18 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from sproof import ENGINE_NAME, ENGINE_VERSION, WIRE_VERSION
+from sproof.backends import SUPPORTED_REQUEST_KINDS, NativeConfigs
 from sproof.cli import _load_trusted_configs, run_check
 from sproof.engine import EngineConfig
 from sproof.evidence import (
     MAX_REQUEST_BYTES,
     InternalIntegrityError,
     RequestError,
+    sha256_bytes,
     sha256_file,
 )
 from sproof.java import JavaConfig
+from tools.inspect_code import inspect_source
 
 _RUN_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 
@@ -58,14 +61,21 @@ class SProofHTTPServer(ThreadingHTTPServer):
         native_root: Path | None = None,
         engine_config: EngineConfig | None = None,
         java_config: JavaConfig | None = None,
+        native_configs: NativeConfigs | None = None,
     ) -> None:
         super().__init__(server_address, SProofRequestHandler)
         self.evidence_root = evidence_root.resolve()
         self.evidence_root.mkdir(parents=True, exist_ok=True)
         self.native_root = native_root.resolve() if native_root is not None else None
-        default_eng, default_java = _load_trusted_configs()
+        default_eng, default_native = _load_trusted_configs()
         self.engine_config = engine_config if engine_config is not None else default_eng
-        self.java_config = java_config if java_config is not None else default_java
+        if native_configs is not None:
+            self.native_configs = native_configs
+        elif java_config is not None:
+            self.native_configs = NativeConfigs(java=java_config, cbmc=default_native.cbmc)
+        else:
+            self.native_configs = default_native
+        self.java_config = self.native_configs.java
 
 
 class SProofRequestHandler(BaseHTTPRequestHandler):
@@ -113,7 +123,7 @@ class SProofRequestHandler(BaseHTTPRequestHandler):
 
         if path == "/v2/health":
             eng = self.server.engine_config
-            java = self.server.java_config
+            native = self.server.native_configs
             self._send_json(
                 HTTPStatus.OK,
                 {
@@ -121,13 +131,15 @@ class SProofRequestHandler(BaseHTTPRequestHandler):
                     "engine": ENGINE_NAME,
                     "engineVersion": ENGINE_VERSION,
                     "status": "ok",
+                    "supportedKinds": sorted(SUPPORTED_REQUEST_KINDS),
                     "backends": {
                         "exact": True,
                         "smtCvc5": eng.smt.cvc5_path is not None and eng.smt.cvc5_path.is_file(),
                         "certifiedCarcara": eng.smt.carcara_path is not None and eng.smt.carcara_path.is_file(),
+                        "cCbmc": native.cbmc.cbmc_path is not None and native.cbmc.cbmc_path.is_file(),
                         "javaBytecodeJbmc": (
-                            java.jbmc_path is not None
-                            and java.jbmc_path.is_file()
+                            native.java.jbmc_path is not None
+                            and native.java.jbmc_path.is_file()
                             and self.server.native_root is not None
                         ),
                     },
@@ -175,7 +187,7 @@ class SProofRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = unquote(self.path.split("?", 1)[0])
-        if path != "/v2/check":
+        if path not in ("/v2/check", "/v2/inspect", "/v2/check-c-inline"):
             self._send_json(
                 HTTPStatus.NOT_FOUND,
                 {"version": WIRE_VERSION, "error": {"code": "shape", "path": path, "message": "Unknown endpoint."}},
@@ -212,10 +224,86 @@ class SProofRequestHandler(BaseHTTPRequestHandler):
             return
 
         raw_bytes = self.rfile.read(content_len)
+
+        if path == "/v2/inspect":
+            try:
+                body = json.loads(raw_bytes.decode("utf-8"))
+                if not isinstance(body, dict) or not isinstance(body.get("source"), str):
+                    raise ValueError("Expected JSON object with string field 'source'.")
+                lang = str(body.get("language", "unknown")).lower()
+                fname = str(body.get("filename", f"snippet.{lang}"))
+                report = inspect_source(body["source"], lang, filename=fname)
+                self._send_json(HTTPStatus.OK, report)
+            except Exception as exc:
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST,
+                    {"version": WIRE_VERSION, "error": {"code": "shape", "path": "", "message": str(exc)}},
+                )
+            return
+
+        if path == "/v2/check-c-inline":
+            try:
+                body = json.loads(raw_bytes.decode("utf-8"))
+                cand_src = body["candidateSource"].encode("utf-8")
+                harn_src = body["harnessSource"].encode("utf-8")
+                entry_fn = str(body.get("entryFunction", "harness"))
+                assertion_id = str(body.get("assertionId", f"{entry_fn}.assertion.1"))
+                unwind = int(body.get("unwind", 4))
+                domain_note = str(body.get("domainNote", "Inline C/C++ CBMC verification"))
+            except Exception as exc:
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST,
+                    {"version": WIRE_VERSION, "error": {"code": "shape", "path": "", "message": f"Invalid inline C payload: {exc}"}},
+                )
+                return
+
+            run_id = uuid.uuid4().hex
+            stage_root = self.server.evidence_root / f"_inline_{run_id}"
+            stage_root.mkdir(parents=True, exist_ok=True)
+            cand_file = stage_root / "candidate.c"
+            harn_file = stage_root / "harness.c"
+            cand_file.write_bytes(cand_src)
+            harn_file.write_bytes(harn_src)
+            req_file = stage_root / "request.json"
+            sproof_req = {
+                "version": WIRE_VERSION,
+                "kind": "c-cbmc",
+                "candidate": {"path": "candidate.c", "sha256": sha256_bytes(cand_src)},
+                "harness": {"path": "harness.c", "sha256": sha256_bytes(harn_src)},
+                "entryFunction": entry_fn,
+                "unwind": unwind,
+                "obligation": {
+                    "id": f"{entry_fn}-check",
+                    "assertionId": assertion_id,
+                    "domainNote": domain_note,
+                },
+            }
+            req_bytes = json.dumps(sproof_req).encode("utf-8")
+            req_file.write_bytes(req_bytes)
+            ev_dir = self.server.evidence_root / run_id
+            try:
+                exit_code, response = run_check(
+                    req_bytes,
+                    ev_dir,
+                    input_path=req_file,
+                    engine_config=self.server.engine_config,
+                    native_configs=self.server.native_configs,
+                )
+                self._send_json(
+                    HTTPStatus.OK,
+                    {"runId": run_id, "exitCode": exit_code, "result": response},
+                    extra_headers={"X-SProof-Run-Id": run_id, "X-SProof-Exit-Code": str(exit_code)},
+                )
+            except RequestError as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, exc.to_response(), extra_headers={"X-SProof-Exit-Code": "3"})
+            except InternalIntegrityError as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, exc.to_response(), extra_headers={"X-SProof-Exit-Code": "4"})
+            return
+
         run_id = uuid.uuid4().hex
         ev_dir = self.server.evidence_root / run_id
 
-        # For native java-bytecode jobs, resolve paths strictly inside --native-root
+        # For native jobs, resolve paths strictly inside --native-root
         virtual_input_path = (
             self.server.native_root / "__http_request__.json"
             if self.server.native_root is not None
@@ -228,7 +316,7 @@ class SProofRequestHandler(BaseHTTPRequestHandler):
                 ev_dir,
                 input_path=virtual_input_path,
                 engine_config=self.server.engine_config,
-                java_config=self.server.java_config,
+                native_configs=self.server.native_configs,
             )
             self._send_json(
                 HTTPStatus.OK,

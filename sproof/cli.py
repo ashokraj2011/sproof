@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from sproof import ENGINE_NAME, ENGINE_VERSION, WIRE_VERSION
+from sproof.backends import NATIVE_BACKENDS, SUPPORTED_REQUEST_KINDS, NativeConfigs
+from sproof.backends.c_cbmc import CbmcConfig
 from sproof.engine import EngineConfig, compute_exit_code, run_model_request
 from sproof.evidence import (
     MAX_REQUEST_BYTES,
@@ -19,7 +21,7 @@ from sproof.evidence import (
     parse_strict_json,
     sha256_bytes,
 )
-from sproof.java import JavaConfig, run_java_bytecode_request
+from sproof.java import JavaConfig
 from sproof.model import parse_model_request
 from sproof.smt import SmtConfig
 
@@ -37,17 +39,21 @@ def _discover_tool(env_var: str, default_name: str) -> Path | None:
     return Path(found) if found else None
 
 
-def _load_trusted_configs() -> tuple[EngineConfig, JavaConfig]:
+def _load_trusted_configs() -> tuple[EngineConfig, NativeConfigs]:
     cvc5_path = _discover_tool("SPROOF_CVC5_BIN", "cvc5")
     carcara_path = _discover_tool("SPROOF_CARCARA_BIN", "carcara")
     jbmc_path = _discover_tool("SPROOF_JBMC_BIN", "jbmc")
+    cbmc_path = _discover_tool("SPROOF_CBMC_BIN", "cbmc")
     models_raw = os.environ.get("SPROOF_JBMC_MODELS_CP", "").strip()
     models_cp: tuple[Path, ...] = tuple(
         Path(p) for p in models_raw.split(os.pathsep) if p.strip()
     )
     return (
         EngineConfig(smt=SmtConfig(cvc5_path=cvc5_path, carcara_path=carcara_path)),
-        JavaConfig(jbmc_path=jbmc_path, models_classpath=models_cp),
+        NativeConfigs(
+            java=JavaConfig(jbmc_path=jbmc_path, models_classpath=models_cp),
+            cbmc=CbmcConfig(cbmc_path=cbmc_path),
+        ),
     )
 
 
@@ -150,6 +156,7 @@ def run_check(
     input_path: Path | None = None,
     engine_config: EngineConfig | None = None,
     java_config: JavaConfig | None = None,
+    native_configs: NativeConfigs | None = None,
 ) -> tuple[int, dict[str, Any]]:
     """Programmatic entry point for checking one request object and writing evidence."""
     parsed = parse_strict_json(raw_bytes)
@@ -163,13 +170,19 @@ def run_check(
     if "kind" not in parsed:
         raise RequestError("shape", "", "Missing required top-level field 'kind'.")
     kind = parsed["kind"]
-    if kind not in ("model", "java-bytecode"):
-        raise RequestError("shape", "/kind", f"Unknown request kind {kind!r}; expected 'model' or 'java-bytecode'.")
+    if kind not in SUPPORTED_REQUEST_KINDS:
+        allowed = ", ".join(sorted(SUPPORTED_REQUEST_KINDS))
+        raise RequestError("shape", "/kind", f"Unknown request kind {kind!r}; expected one of: {allowed}.")
 
     request_sha256 = sha256_bytes(raw_bytes)
-    default_engine_cfg, default_java_cfg = _load_trusted_configs()
+    default_engine_cfg, default_native_cfgs = _load_trusted_configs()
     eff_engine_cfg = engine_config if engine_config is not None else default_engine_cfg
-    eff_java_cfg = java_config if java_config is not None else default_java_cfg
+    if native_configs is not None:
+        eff_native_cfgs = native_configs
+    elif java_config is not None:
+        eff_native_cfgs = NativeConfigs(java=java_config, cbmc=default_native_cfgs.cbmc)
+    else:
+        eff_native_cfgs = default_native_cfgs
 
     if kind == "model":
         model_req = parse_model_request(parsed)
@@ -177,10 +190,11 @@ def run_check(
         bundle.write_artifact("request.json", raw_bytes, index=True)
         response = run_model_request(model_req, request_sha256, bundle, config=eff_engine_cfg)
     else:
+        handler = NATIVE_BACKENDS[kind]
         base_dir = input_path.resolve().parent if input_path is not None else Path.cwd().resolve()
         bundle = EvidenceBundle(evidence_dir, input_path=input_path)
         bundle.write_artifact("request.json", raw_bytes, index=True)
-        response = run_java_bytecode_request(parsed, request_sha256, base_dir, bundle, eff_java_cfg)
+        response = handler(parsed, request_sha256, base_dir, bundle, eff_native_cfgs)
 
     response_bytes = (json.dumps(response, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
     bundle.write_result(response_bytes)

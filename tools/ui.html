@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SProof v1.1 — Verification Workbench</title>
+  <title>SProof v1.1 — Multi-Language Verification Workbench</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -26,215 +26,101 @@
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--sans);
-      line-height: 1.45;
-    }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.45; }
     header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 22px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 14px 22px; background: var(--panel); border-bottom: 1px solid var(--border);
     }
-    .brand {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-    }
-    .brand h1 {
-      margin: 0;
-      font-size: 18px;
-      letter-spacing: 0.3px;
-    }
-    .brand span {
-      font-size: 12px;
-      color: var(--muted);
-      font-family: var(--mono);
-    }
-    .health-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .health-bar { display: flex; flex-wrap: wrap; gap: 8px; }
     .pill {
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--muted); display: inline-flex; align-items: center; gap: 6px;
     }
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--slate);
-    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--slate); }
     .pill.ok { color: var(--text); border-color: rgba(34, 197, 94, 0.4); }
     .pill.ok .dot { background: var(--green); }
     .pill.off .dot { background: var(--amber); }
 
-    .presets {
-      padding: 12px 22px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(18, 25, 47, 0.6);
-      display: flex;
+    .nav-bar {
+      display: flex; gap: 8px; padding: 10px 22px; background: #0f162b; border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
     }
-    .presets-label {
-      font-size: 12px;
-      color: var(--muted);
-      margin-right: 4px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+    .nav-tab {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      border-radius: 7px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
+    .nav-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .presets {
+      padding: 10px 22px; border-bottom: 1px solid var(--border); background: rgba(18, 25, 47, 0.6);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .presets-label { font-size: 12px; color: var(--muted); margin-right: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
     .preset-btn {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-size: 12px;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer;
     }
-    .preset-btn:hover {
-      border-color: var(--accent);
-      background: #1f2d52;
-    }
+    .preset-btn:hover { border-color: var(--accent); background: #1f2d52; }
 
     main {
-      display: grid;
-      grid-template-columns: minmax(360px, 1fr) minmax(380px, 1.15fr);
-      gap: 16px;
-      padding: 16px 22px 28px;
-      max-width: 1520px;
-      margin: 0 auto;
+      display: grid; grid-template-columns: minmax(360px, 1fr) minmax(380px, 1.15fr);
+      gap: 16px; padding: 16px 22px 28px; max-width: 1520px; margin: 0 auto;
     }
-    @media (max-width: 960px) {
-      main { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
 
     .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      display: flex; flex-direction: column; overflow: hidden;
     }
     .card-header {
-      padding: 12px 14px;
-      background: var(--panel-2);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
+      padding: 12px 14px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
-    .card-header h2 {
-      margin: 0;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    select, button {
-      font-family: inherit;
-    }
-    .mode-select {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 5px 8px;
-      font-size: 12px;
+    .card-header h2 { margin: 0; font-size: 14px; font-weight: 600; }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, button, input { font-family: inherit; }
+    .mode-select, .text-input {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 8px; font-size: 12px;
     }
     .btn {
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 12px;
-      font-size: 12px;
-      cursor: pointer;
-      font-weight: 500;
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-weight: 500;
     }
     .btn:hover { border-color: var(--accent); }
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      font-weight: 600;
-    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
     .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
     .btn-primary:disabled { opacity: 0.6; cursor: wait; }
 
-    textarea#editor {
-      width: 100%;
-      min-height: 520px;
-      flex: 1;
-      background: #090d1a;
-      color: #dbe7ff;
-      border: 0;
-      padding: 14px;
-      font-family: var(--mono);
-      font-size: 13px;
-      line-height: 1.5;
-      resize: vertical;
-      outline: none;
+    textarea.code-editor {
+      width: 100%; min-height: 240px; flex: 1; background: #090d1a; color: #dbe7ff;
+      border: 0; padding: 14px; font-family: var(--mono); font-size: 13px; line-height: 1.5;
+      resize: vertical; outline: none;
     }
+    textarea#editor { min-height: 520px; }
     .editor-footer {
-      padding: 8px 14px;
-      border-top: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
+      padding: 8px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted);
+      display: flex; justify-content: space-between;
+    }
+    .field-label {
+      padding: 8px 14px 4px; font-size: 11px; color: var(--muted); font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.5px; background: #0e1427; border-top: 1px solid var(--border);
+    }
+    .inline-form {
+      display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px; background: #0e1427;
+      border-top: 1px solid var(--border); align-items: center; font-size: 12px; color: var(--muted);
     }
 
-    .results-body {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-height: 520px;
-    }
-    .empty-state {
-      color: var(--muted);
-      text-align: center;
-      margin: auto;
-      padding: 40px 20px;
-      font-size: 14px;
-    }
+    .results-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; min-height: 520px; }
+    .empty-state { color: var(--muted); text-align: center; margin: auto; padding: 40px 20px; font-size: 14px; }
     .banner {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 13px;
+      padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px;
     }
     .banner.exit-0 { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.45); }
     .banner.exit-1 { background: var(--red-bg); border-color: rgba(244, 63, 94, 0.45); }
@@ -242,101 +128,40 @@
     .banner.exit-3, .banner.exit-4 { background: var(--red-bg); border-color: rgba(244, 63, 94, 0.6); }
 
     .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 5px;
-      font-size: 11px;
-      font-weight: 600;
-      font-family: var(--mono);
-      text-transform: uppercase;
+      display: inline-block; padding: 2px 8px; border-radius: 5px; font-size: 11px;
+      font-weight: 600; font-family: var(--mono); text-transform: uppercase;
     }
-    .badge.proven, .badge.sat { background: var(--green-bg); color: var(--green); }
+    .badge.proven, .badge.sat, .badge.reachable { background: var(--green-bg); color: var(--green); }
     .badge.disproven, .badge.unsat { background: var(--red-bg); color: var(--red); }
     .badge.unknown { background: var(--amber-bg); color: var(--amber); }
     .badge.unsupported { background: var(--slate-bg); color: var(--slate); }
     .badge.neutral { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); text-transform: none; }
 
     .subcard {
-      background: #0e1427;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      background: #0e1427; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
     }
-    .subcard-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .meta-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    table.witness {
-      width: 100%;
-      border-collapse: collapse;
-      font-family: var(--mono);
-      font-size: 12px;
-      margin-top: 4px;
-    }
-    table.witness th, table.witness td {
-      text-align: left;
-      padding: 5px 8px;
-      border-bottom: 1px solid var(--border);
-    }
+    .subcard-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--muted); }
+    table.witness { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; margin-top: 4px; }
+    table.witness th, table.witness td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); }
     table.witness th { color: var(--muted); font-weight: 600; }
 
     .artifact-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--mono);
-      font-size: 12px;
-      padding: 5px 0;
-      border-bottom: 1px solid rgba(37, 51, 92, 0.5);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 12px; padding: 5px 0; border-bottom: 1px solid rgba(37, 51, 92, 0.5);
     }
     .artifact-row:last-child { border-bottom: 0; }
     .sha { color: var(--muted); font-size: 11px; }
-
     pre.codebox {
-      margin: 0;
-      padding: 10px;
-      background: #080c17;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-family: var(--mono);
-      font-size: 12px;
-      overflow-x: auto;
-      max-height: 280px;
-      white-space: pre-wrap;
-      word-break: break-word;
+      margin: 0; padding: 10px; background: #080c17; border: 1px solid var(--border); border-radius: 6px;
+      font-family: var(--mono); font-size: 12px; overflow-x: auto; max-height: 280px; white-space: pre-wrap; word-break: break-word;
     }
-    .tabs {
-      display: flex;
-      gap: 6px;
-    }
-    .tab-btn {
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid transparent;
-      border-radius: 6px;
-      padding: 4px 10px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: var(--panel);
-      color: var(--text);
-      border-color: var(--border);
-    }
+    .tabs { display: flex; gap: 6px; }
+    .tab-btn { background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+    .tab-btn.active { background: var(--panel); color: var(--text); border-color: var(--border); }
+    ul.risk-list { margin: 4px 0 0 18px; padding: 0; font-size: 13px; }
+    ul.risk-list li { margin-bottom: 5px; }
   </style>
 </head>
 <body>
@@ -350,228 +175,185 @@
     </div>
   </header>
 
-  <div class="presets">
-    <span class="presets-label">Examples:</span>
-    <button class="preset-btn" data-preset="ccre">CCRE Group Bug (exact)</button>
-    <button class="preset-btn" data-preset="weak">Weak Contract Adequacy</button>
-    <button class="preset-btn" data-preset="dispatch">Parcel Dispatch Gap &amp; Fix</button>
-    <button class="preset-btn" data-preset="certified_rewrite">Relational Law (Carcara Certified)</button>
-    <button class="preset-btn" data-preset="certified_sum">Linear Sum Bound (Carcara Certified)</button>
-    <button class="preset-btn" data-preset="huge">Huge Witness &gt; 2^53 (SMT)</button>
-    <button class="preset-btn" data-preset="infeasible">Infeasible Assumptions</button>
-    <button class="preset-btn" data-preset="invalid">Invalid Input (Exit 3)</button>
+  <nav class="nav-bar">
+    <button class="nav-tab active" data-view="viewModel">1. Model &amp; Certified SMT</button>
+    <button class="nav-tab" data-view="viewC">2. C / C++ Verifier (CBMC)</button>
+    <button class="nav-tab" data-view="viewInspect">3. Any-Language Code Inspector</button>
+  </nav>
+
+  <!-- VIEW 1: MODEL & SMT -->
+  <div id="viewModel" class="view active">
+    <div class="presets">
+      <span class="presets-label">Examples:</span>
+      <button class="preset-btn" data-preset="ccre">CCRE Group Bug (exact)</button>
+      <button class="preset-btn" data-preset="weak">Weak Contract Adequacy</button>
+      <button class="preset-btn" data-preset="dispatch">Parcel Dispatch Gap &amp; Fix</button>
+      <button class="preset-btn" data-preset="certified_rewrite">Relational Law (Carcara Certified)</button>
+      <button class="preset-btn" data-preset="certified_sum">Linear Sum Bound (Carcara Certified)</button>
+      <button class="preset-btn" data-preset="huge">Huge Witness &gt; 2^53 (SMT)</button>
+      <button class="preset-btn" data-preset="infeasible">Infeasible Assumptions</button>
+      <button class="preset-btn" data-preset="invalid">Invalid Input (Exit 3)</button>
+    </div>
+    <main>
+      <section class="card">
+        <div class="card-header">
+          <h2>Verification Request (JSON)</h2>
+          <div class="controls">
+            <select id="modeSelect" class="mode-select">
+              <option value="auto">mode: auto</option>
+              <option value="exact">mode: exact</option>
+              <option value="smt">mode: smt</option>
+              <option value="certified-smt">mode: certified-smt</option>
+            </select>
+            <button id="formatBtn" class="btn">Format</button>
+            <button id="runBtn" class="btn btn-primary">Run Verification</button>
+          </div>
+        </div>
+        <textarea id="editor" class="code-editor" spellcheck="false"></textarea>
+        <div class="editor-footer">
+          <span>Shortcut: Cmd/Ctrl + Enter to run</span>
+          <span id="byteCount">0 bytes</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Verification Result &amp; Evidence</h2>
+          <div class="tabs">
+            <button class="tab-btn active" id="tabSummary">Summary</button>
+            <button class="tab-btn" id="tabRaw">Raw JSON</button>
+          </div>
+        </div>
+        <div class="results-body" id="resultsBody">
+          <div class="empty-state">Pick an example above or edit the JSON request, then click <strong>Run Verification</strong>.</div>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <main>
-    <section class="card">
-      <div class="card-header">
-        <h2>Verification Request (JSON)</h2>
-        <div class="controls">
-          <select id="modeSelect" class="mode-select" title="Switch model mode">
-            <option value="auto">mode: auto</option>
-            <option value="exact">mode: exact</option>
-            <option value="smt">mode: smt</option>
-            <option value="certified-smt">mode: certified-smt</option>
-          </select>
-          <button id="formatBtn" class="btn">Format</button>
-          <button id="runBtn" class="btn btn-primary">Run Verification</button>
+  <!-- VIEW 2: C / C++ CBMC VERIFIER -->
+  <div id="viewC" class="view">
+    <div class="presets">
+      <span class="presets-label">C Pilots:</span>
+      <button class="preset-btn" data-cpreset="clamp_good">Clamp Correct (Proven)</button>
+      <button class="preset-btn" data-cpreset="clamp_bad">Clamp Bug (Disproven + Trace)</button>
+      <button class="preset-btn" data-cpreset="overflow">Signed Overflow Bug (a - b &gt; 0)</button>
+      <button class="preset-btn" data-cpreset="unreachable">Unreachable Harness (Rejected)</button>
+    </div>
+    <main>
+      <section class="card">
+        <div class="card-header">
+          <h2>C / C++ Candidate &amp; Harness (CBMC)</h2>
+          <button id="runCBtn" class="btn btn-primary">Verify C Code (CBMC)</button>
         </div>
-      </div>
-      <textarea id="editor" spellcheck="false"></textarea>
-      <div class="editor-footer">
-        <span>Shortcut: Cmd/Ctrl + Enter to run</span>
-        <span id="byteCount">0 bytes</span>
-      </div>
-    </section>
+        <div class="field-label">Candidate C Implementation (candidate.c)</div>
+        <textarea id="cCandEditor" class="code-editor" spellcheck="false"></textarea>
+        <div class="field-label">Independent Verification Harness (harness.c)</div>
+        <textarea id="cHarnEditor" class="code-editor" spellcheck="false"></textarea>
+        <div class="inline-form">
+          <label>Entry fn: <input id="cEntryFn" class="text-input" value="clamp_harness" style="width:130px" /></label>
+          <label>Assertion ID: <input id="cAssertId" class="text-input" value="clamp_harness.assertion.1" style="width:200px" /></label>
+          <label>Unwind: <input id="cUnwind" class="text-input" type="number" value="4" min="1" max="128" style="width:60px" /></label>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-header"><h2>CBMC Result &amp; Reachability Evidence</h2></div>
+        <div class="results-body" id="cResultsBody">
+          <div class="empty-state">Click <strong>Verify C Code (CBMC)</strong> to run bounded verification, safety checks, and assertion reachability.</div>
+        </div>
+      </section>
+    </main>
+  </div>
 
-    <section class="card">
-      <div class="card-header">
-        <h2>Verification Result &amp; Evidence</h2>
-        <div class="tabs">
-          <button class="tab-btn active" id="tabSummary">Summary</button>
-          <button class="tab-btn" id="tabRaw">Raw JSON</button>
+  <!-- VIEW 3: ANY-LANGUAGE INSPECTOR -->
+  <div id="viewInspect" class="view">
+    <div class="presets">
+      <span class="presets-label">Sample Code:</span>
+      <button class="preset-btn" data-ipreset="python">Python Pricing Rule</button>
+      <button class="preset-btn" data-ipreset="typescript">TypeScript Discount Guard</button>
+      <button class="preset-btn" data-ipreset="rust">Rust Bounds Function</button>
+      <button class="preset-btn" data-ipreset="java">Java GroupEvaluator</button>
+      <button class="preset-btn" data-ipreset="c">C Clamp</button>
+    </div>
+    <main>
+      <section class="card">
+        <div class="card-header">
+          <h2>Source Code to Inspect</h2>
+          <div class="controls">
+            <select id="inspectLang" class="mode-select">
+              <option value="python">Python</option>
+              <option value="typescript">TypeScript</option>
+              <option value="javascript">JavaScript</option>
+              <option value="java">Java</option>
+              <option value="c">C</option>
+              <option value="cpp">C++</option>
+              <option value="rust">Rust</option>
+            </select>
+            <button id="inspectBtn" class="btn btn-primary">Inspect Code</button>
+          </div>
         </div>
-      </div>
-      <div class="results-body" id="resultsBody">
-        <div class="empty-state">
-          Pick an example above or edit the JSON request, then click <strong>Run Verification</strong>.
+        <textarea id="inspectEditor" class="code-editor" style="min-height:480px" spellcheck="false"></textarea>
+      </section>
+      <section class="card">
+        <div class="card-header"><h2>Detected Functions, Semantic Risks &amp; Starter Contract</h2></div>
+        <div class="results-body" id="inspectResultsBody">
+          <div class="empty-state">Paste source code in any language and click <strong>Inspect Code</strong> to identify verification risks and scaffold a starter contract.</div>
         </div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 
   <script>
     const PRESETS = {
-      ccre: {
-        version: 2,
-        kind: "model",
-        mode: "auto",
-        variables: { p0: "bool", q0: "bool", p1: "bool", q1: "bool" },
-        assumptions: [],
-        obligations: [
-          {
-            id: "same-record",
-            claim: "equivalent",
-            left: ["or", ["and", "p0", "q0"], ["and", "p1", "q1"]],
-            right: ["and", ["or", "p0", "p1"], ["or", "q0", "q1"]]
-          }
-        ]
+      ccre: { version: 2, kind: "model", mode: "auto", variables: { p0: "bool", q0: "bool", p1: "bool", q1: "bool" }, assumptions: [], obligations: [{ id: "same-record", claim: "equivalent", left: ["or", ["and", "p0", "q0"], ["and", "p1", "q1"]], right: ["and", ["or", "p0", "p1"], ["or", "q0", "q1"]] }] },
+      weak: { version: 2, kind: "model", mode: "auto", variables: { age: { int: [0, 130] }, eligible: "bool" }, assumptions: [], obligations: [{ id: "weak-contract", claim: "possible", expr: ["and", ["or", ["ge", "age", 18], ["not", "eligible"]], ["not", ["eq", "eligible", ["ge", "age", 18]]]] }] },
+      dispatch: { version: 2, kind: "model", mode: "exact", variables: { kg: { int: [0, 100] } }, assumptions: [], obligations: [{ id: "dispatch-gap", claim: "always", expr: ["or", ["lt", "kg", 10], ["gt", "kg", 10]] }, { id: "dispatch-complete", claim: "always", expr: ["or", ["lt", "kg", 10], ["ge", "kg", 10]] }] },
+      certified_rewrite: { version: 2, kind: "model", mode: "certified-smt", variables: { a: "int", b: "int" }, assumptions: [], obligations: [{ id: "compare-rewrite", claim: "equivalent", left: ["gt", "a", "b"], right: ["gt", ["sub", "a", "b"], 0] }] },
+      certified_sum: { version: 2, kind: "model", mode: "certified-smt", variables: { x: "int", y: "int" }, assumptions: [["ge", "x", 10], ["ge", "y", 5]], obligations: [{ id: "linear-sum-bound", claim: "always", expr: ["ge", ["add", "x", "y"], 15] }] },
+      huge: { version: 2, kind: "model", mode: "smt", variables: { big: "int" }, assumptions: [], obligations: [{ id: "beyond-safe-int", claim: "possible", expr: ["gt", "big", ["mul", 1000000, 9007199254740991]] }] },
+      infeasible: { version: 2, kind: "model", mode: "exact", variables: { x: { int: [0, 10] } }, assumptions: [["lt", "x", 5], ["gt", "x", 5]], obligations: [{ id: "vacuous-always", claim: "always", expr: false }, { id: "vacuous-possible", claim: "possible", expr: true }] },
+      invalid: { version: 2, kind: "model", mode: "exact", variables: { age: { int: [0, 130] } }, assumptions: [], obligations: [{ id: "bad-ref", claim: "always", expr: ["ge", "missing_var", 18] }] }
+    };
+
+    const C_PRESETS = {
+      clamp_good: {
+        cand: "int clamp(int value, int lo, int hi) {\n    if (value < lo) return lo;\n    if (value > hi) return hi;\n    return value;\n}\n",
+        harn: "#include <assert.h>\nint clamp(int value, int lo, int hi);\nint nondet_int(void);\nvoid __CPROVER_assume(_Bool);\n\nvoid clamp_harness(void) {\n    int v = nondet_int();\n    int lo = nondet_int();\n    int hi = nondet_int();\n    __CPROVER_assume(lo <= hi);\n    int res = clamp(v, lo, hi);\n    assert(res >= lo && res <= hi);\n}\n",
+        entry: "clamp_harness", assertId: "clamp_harness.assertion.1", unwind: 4
       },
-      weak: {
-        version: 2,
-        kind: "model",
-        mode: "auto",
-        variables: { age: { int: [0, 130] }, eligible: "bool" },
-        assumptions: [],
-        obligations: [
-          {
-            id: "weak-contract",
-            claim: "possible",
-            expr: [
-              "and",
-              ["or", ["ge", "age", 18], ["not", "eligible"]],
-              ["not", ["eq", "eligible", ["ge", "age", 18]]]
-            ]
-          }
-        ]
+      clamp_bad: {
+        cand: "int clamp(int value, int lo, int hi) {\n    if (value < lo) return lo;\n    return value; /* bug: missing upper bound check */\n}\n",
+        harn: "#include <assert.h>\nint clamp(int value, int lo, int hi);\nint nondet_int(void);\nvoid __CPROVER_assume(_Bool);\n\nvoid clamp_harness(void) {\n    int v = nondet_int();\n    int lo = nondet_int();\n    int hi = nondet_int();\n    __CPROVER_assume(lo <= hi);\n    int res = clamp(v, lo, hi);\n    assert(res >= lo && res <= hi);\n}\n",
+        entry: "clamp_harness", assertId: "clamp_harness.assertion.1", unwind: 4
       },
-      dispatch: {
-        version: 2,
-        kind: "model",
-        mode: "exact",
-        variables: { kg: { int: [0, 100] } },
-        assumptions: [],
-        obligations: [
-          { id: "dispatch-gap", claim: "always", expr: ["or", ["lt", "kg", 10], ["gt", "kg", 10]] },
-          { id: "dispatch-complete", claim: "always", expr: ["or", ["lt", "kg", 10], ["ge", "kg", 10]] }
-        ]
+      overflow: {
+        cand: "_Bool faulty_gt(int a, int b) {\n    return (a - b) > 0;\n}\n",
+        harn: "#include <assert.h>\n_Bool faulty_gt(int a, int b);\nint nondet_int(void);\n\nvoid gt_harness(void) {\n    int a = nondet_int();\n    int b = nondet_int();\n    assert(faulty_gt(a, b) == (a > b));\n}\n",
+        entry: "gt_harness", assertId: "gt_harness.assertion.1", unwind: 4
       },
-      certified_rewrite: {
-        version: 2,
-        kind: "model",
-        mode: "certified-smt",
-        variables: { a: "int", b: "int" },
-        assumptions: [],
-        obligations: [
-          {
-            id: "compare-rewrite",
-            claim: "equivalent",
-            left: ["gt", "a", "b"],
-            right: ["gt", ["sub", "a", "b"], 0]
-          }
-        ]
-      },
-      certified_sum: {
-        version: 2,
-        kind: "model",
-        mode: "certified-smt",
-        variables: { x: "int", y: "int" },
-        assumptions: [["ge", "x", 10], ["ge", "y", 5]],
-        obligations: [
-          {
-            id: "linear-sum-bound",
-            claim: "always",
-            expr: ["ge", ["add", "x", "y"], 15]
-          }
-        ]
-      },
-      huge: {
-        version: 2,
-        kind: "model",
-        mode: "smt",
-        variables: { big: "int" },
-        assumptions: [],
-        obligations: [
-          {
-            id: "beyond-safe-int",
-            claim: "possible",
-            expr: ["gt", "big", ["mul", 1000000, 9007199254740991]]
-          }
-        ]
-      },
-      infeasible: {
-        version: 2,
-        kind: "model",
-        mode: "exact",
-        variables: { x: { int: [0, 10] } },
-        assumptions: [["lt", "x", 5], ["gt", "x", 5]],
-        obligations: [
-          { id: "vacuous-always", claim: "always", expr: false },
-          { id: "vacuous-possible", claim: "possible", expr: true }
-        ]
-      },
-      invalid: {
-        version: 2,
-        kind: "model",
-        mode: "exact",
-        variables: { age: { int: [0, 130] } },
-        assumptions: [],
-        obligations: [
-          { id: "bad-ref", claim: "always", expr: ["ge", "missing_var", 18] }
-        ]
+      unreachable: {
+        cand: "int clamp(int value, int lo, int hi) { return value; }\n",
+        harn: "#include <assert.h>\nint clamp(int value, int lo, int hi);\nint nondet_int(void);\nvoid __CPROVER_assume(_Bool);\n\nvoid clamp_harness(void) {\n    int x = nondet_int();\n    __CPROVER_assume(x > 10 && x < 5);\n    assert(clamp(x, 0, 10) == 999);\n}\n",
+        entry: "clamp_harness", assertId: "clamp_harness.assertion.1", unwind: 4
       }
     };
 
-    const editor = document.getElementById("editor");
-    const modeSelect = document.getElementById("modeSelect");
-    const byteCount = document.getElementById("byteCount");
-    const runBtn = document.getElementById("runBtn");
-    const resultsBody = document.getElementById("resultsBody");
-    const tabSummary = document.getElementById("tabSummary");
-    const tabRaw = document.getElementById("tabRaw");
+    const INSPECT_PRESETS = {
+      python: { lang: "python", code: "def approve_credit(score: int, income: int, vip: bool) -> bool:\n    if vip and score >= 600:\n        return True\n    return score >= 700 and (income // 12) >= 4000\n" },
+      typescript: { lang: "typescript", code: "export function computeDiscount(total: number, isMember: boolean): number {\n  if (total < 0) return 0;\n  return isMember ? total * 10 / 100 : 0;\n}\n" },
+      rust: { lang: "rust", code: "pub fn bounded_add(a: i32, b: i32, max: i32) -> i32 {\n    let s = a + b;\n    if s > max { max } else { s }\n}\n" },
+      java: { lang: "java", code: "public static boolean groupMatch(boolean[] p, boolean[] q) {\n    for (int i = 0; i < p.length; i++) {\n        if (p[i] && q[i]) return true;\n    }\n    return false;\n}\n" },
+      c: { lang: "c", code: "int clamp(int value, int lo, int hi) {\n    if (value < lo) return lo;\n    if (value > hi) return hi;\n    return value;\n}\n" }
+    };
 
-    let lastPayload = null;
-    let activeTab = "summary";
-
-    function updateByteCount() {
-      const n = new TextEncoder().encode(editor.value).length;
-      byteCount.textContent = `${n.toLocaleString()} bytes`;
-    }
-
-    function loadPreset(key) {
-      const obj = PRESETS[key];
-      editor.value = JSON.stringify(obj, null, 2);
-      if (obj.mode) modeSelect.value = obj.mode;
-      updateByteCount();
-    }
-
-    document.querySelectorAll(".preset-btn").forEach((btn) => {
-      btn.addEventListener("click", () => loadPreset(btn.dataset.preset));
-    });
-
-    editor.addEventListener("input", updateByteCount);
-
-    modeSelect.addEventListener("change", () => {
-      try {
-        const parsed = JSON.parse(editor.value);
-        if (parsed && typeof parsed === "object" && parsed.kind === "model") {
-          parsed.mode = modeSelect.value;
-          editor.value = JSON.stringify(parsed, null, 2);
-          updateByteCount();
-        }
-      } catch (_) {}
-    });
-
-    document.getElementById("formatBtn").addEventListener("click", () => {
-      try {
-        editor.value = JSON.stringify(JSON.parse(editor.value), null, 2);
-        updateByteCount();
-      } catch (e) {
-        alert("Invalid JSON: " + e.message);
-      }
-    });
-
-    tabSummary.addEventListener("click", () => {
-      activeTab = "summary";
-      tabSummary.classList.add("active");
-      tabRaw.classList.remove("active");
-      renderLast();
-    });
-    tabRaw.addEventListener("click", () => {
-      activeTab = "raw";
-      tabRaw.classList.add("active");
-      tabSummary.classList.remove("active");
-      renderLast();
+    // Navigation tabs
+    document.querySelectorAll(".nav-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".nav-tab").forEach((t) => t.classList.remove("active"));
+        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.view).classList.add("active");
+      });
     });
 
     function esc(s) {
@@ -588,11 +370,10 @@
           ["Exact Partition", h.backends.exact],
           ["cvc5 SMT", h.backends.smtCvc5],
           ["Carcara Certificates", h.backends.certifiedCarcara],
-          ["JBMC Bytecode", h.backends.javaBytecodeJbmc]
+          ["C/C++ CBMC", h.backends.cCbmc],
+          ["Java JBMC", h.backends.javaBytecodeJbmc]
         ];
-        bar.innerHTML = items
-          .map(([label, ok]) => `<span class="pill ${ok ? "ok" : "off"}"><span class="dot"></span>${esc(label)}</span>`)
-          .join("");
+        bar.innerHTML = items.map(([label, ok]) => `<span class="pill ${ok ? "ok" : "off"}"><span class="dot"></span>${esc(label)}</span>`).join("");
       } catch (e) {
         bar.innerHTML = `<span class="pill off"><span class="dot"></span>Service unreachable</span>`;
       }
@@ -608,21 +389,13 @@
 
     function renderWitnessTable(witness, details) {
       const entries = Object.entries(witness || {});
-      let html = "";
-      if (entries.length) {
-        html += `<table class="witness"><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>`;
-        for (const [k, v] of entries) {
-          html += `<tr><td>${esc(k)}</td><td>${esc(JSON.stringify(v))}</td></tr>`;
-        }
-        html += `</tbody></table>`;
-      } else {
-        html += `<div class="meta-row">Witness: empty assignment <code>{}</code></div>`;
-      }
+      let html = entries.length
+        ? `<table class="witness"><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>` +
+          entries.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(JSON.stringify(v))}</td></tr>`).join("") +
+          `</tbody></table>`
+        : `<div class="meta-row">Witness: empty assignment <code>{}</code></div>`;
       if (details && ("leftValue" in details || "rightValue" in details)) {
-        html += `<div class="meta-row" style="margin-top:6px;">
-          <span class="badge neutral">left = ${esc(JSON.stringify(details.leftValue))}</span>
-          <span class="badge neutral">right = ${esc(JSON.stringify(details.rightValue))}</span>
-        </div>`;
+        html += `<div class="meta-row" style="margin-top:6px;"><span class="badge neutral">left = ${esc(JSON.stringify(details.leftValue))}</span><span class="badge neutral">right = ${esc(JSON.stringify(details.rightValue))}</span></div>`;
       }
       return html;
     }
@@ -632,152 +405,160 @@
       targetEl.style.display = "block";
       try {
         const res = await fetch(`/v2/runs/${encodeURIComponent(runId)}/artifacts/${relPath}`);
-        const text = await res.text();
-        targetEl.textContent = text;
+        targetEl.textContent = await res.text();
       } catch (e) {
         targetEl.textContent = "Failed to load artifact: " + e.message;
       }
     }
 
-    function renderLast() {
-      if (!lastPayload) return;
-      const { httpStatus, exitCode, runId, body, elapsedMs } = lastPayload;
-
-      if (activeTab === "raw") {
-        resultsBody.innerHTML = `<pre class="codebox" style="max-height:620px;">${esc(JSON.stringify(body, null, 2))}</pre>`;
+    function renderResultInto(container, payload, rawMode) {
+      const { httpStatus, exitCode, runId, body, elapsedMs } = payload;
+      if (rawMode) {
+        container.innerHTML = `<pre class="codebox" style="max-height:620px;">${esc(JSON.stringify(body, null, 2))}</pre>`;
         return;
       }
-
       if (body.error) {
-        resultsBody.innerHTML = `
-          <div class="banner exit-${exitCode}">
-            <strong>${esc(exitSummary(exitCode))}</strong>
-            <span class="badge neutral">HTTP ${httpStatus} · ${elapsedMs} ms</span>
-          </div>
-          <div class="subcard">
-            <div class="subcard-top">
-              <strong>Error: <code>${esc(body.error.code)}</code></strong>
-              <span class="badge neutral">path: ${esc(body.error.path || "/")}</span>
-            </div>
-            <div>${esc(body.error.message)}</div>
-          </div>`;
+        container.innerHTML = `
+          <div class="banner exit-${exitCode}"><strong>${esc(exitSummary(exitCode))}</strong><span class="badge neutral">HTTP ${httpStatus} · ${elapsedMs} ms</span></div>
+          <div class="subcard"><div class="subcard-top"><strong>Error: <code>${esc(body.error.code)}</code></strong><span class="badge neutral">path: ${esc(body.error.path || "/")}</span></div><div>${esc(body.error.message)}</div></div>`;
         return;
       }
-
       const r = body.result;
-      let html = `
-        <div class="banner exit-${exitCode}">
-          <strong>${esc(exitSummary(exitCode))}</strong>
-          <span class="badge neutral">${elapsedMs} ms · run ${esc(runId.slice(0, 8))}</span>
-        </div>`;
-
+      let html = `<div class="banner exit-${exitCode}"><strong>${esc(exitSummary(exitCode))}</strong><span class="badge neutral">${elapsedMs} ms · run ${esc(runId.slice(0, 8))}</span></div>`;
       if (r.feasibility) {
         const f = r.feasibility;
-        html += `
-          <div class="subcard">
-            <div class="subcard-top">
-              <strong>Shared Feasibility</strong>
-              <span class="badge ${esc(f.status)}">${esc(f.status)}</span>
-            </div>
-            <div class="meta-row">
-              <span class="badge neutral">method: ${esc(f.method || "none")}</span>
-              <span class="badge neutral">basis: ${esc(f.basis)}</span>
-              ${f.reason ? `<span class="badge unknown">reason: ${esc(f.reason)}</span>` : ""}
-            </div>
-            ${f.witness ? renderWitnessTable(f.witness, f.details) : ""}
-          </div>`;
+        html += `<div class="subcard"><div class="subcard-top"><strong>Shared Feasibility</strong><span class="badge ${esc(f.status)}">${esc(f.status)}</span></div><div class="meta-row"><span class="badge neutral">method: ${esc(f.method || "none")}</span><span class="badge neutral">basis: ${esc(f.basis)}</span>${f.reason ? `<span class="badge unknown">reason: ${esc(f.reason)}</span>` : ""}</div>${f.witness ? renderWitnessTable(f.witness, f.details) : ""}</div>`;
       }
-
       for (const ob of r.results || []) {
-        html += `
-          <div class="subcard">
-            <div class="subcard-top">
-              <div><strong>${esc(ob.id)}</strong> <span class="badge neutral">${esc(ob.claim)}</span></div>
-              <span class="badge ${esc(ob.status)}">${esc(ob.status)}</span>
-            </div>
-            <div class="meta-row">
-              <span class="badge neutral">method: ${esc(ob.method || "none")}</span>
-              <span class="badge neutral">basis: ${esc(ob.basis)}</span>
-              ${ob.reason ? `<span class="badge unknown">reason: ${esc(ob.reason)}</span>` : ""}
-              ${ob.details && ob.details.plannedCells !== undefined ? `<span class="badge neutral">cells: ${esc(ob.details.visitedCells)}/${esc(ob.details.plannedCells)}</span>` : ""}
-              ${ob.details && ob.details.checkStatus ? `<span class="badge neutral">carcara: ${esc(ob.details.checkStatus)}</span>` : ""}
-            </div>
-            ${ob.witness ? renderWitnessTable(ob.witness, ob.details) : ""}
-          </div>`;
+        html += `<div class="subcard"><div class="subcard-top"><div><strong>${esc(ob.id)}</strong> <span class="badge neutral">${esc(ob.claim)}</span></div><span class="badge ${esc(ob.status)}">${esc(ob.status)}</span></div><div class="meta-row"><span class="badge neutral">method: ${esc(ob.method || "none")}</span><span class="badge neutral">basis: ${esc(ob.basis)}</span>${ob.reason ? `<span class="badge unknown">reason: ${esc(ob.reason)}</span>` : ""}${ob.reachability ? `<span class="badge ${ob.reachability.status === "reachable" ? "reachable" : "neutral"}">reachability: ${esc(ob.reachability.status)}</span>` : ""}${ob.details && ob.details.checkStatus ? `<span class="badge neutral">carcara: ${esc(ob.details.checkStatus)}</span>` : ""}</div>${ob.witness ? renderWitnessTable(ob.witness, ob.details) : ""}</div>`;
       }
-
-      if (r.toolchain && r.toolchain.length) {
-        html += `<div class="subcard"><strong>External Toolchain Used</strong>`;
-        for (const t of r.toolchain) {
-          html += `<div class="meta-row"><span class="badge neutral">${esc(t.name)}</span><span>${esc(t.version)}</span><span class="sha">${esc(t.sha256.slice(0, 16))}…</span></div>`;
-        }
+      if (r.artifacts && r.artifacts.length) {
+        html += `<div class="subcard"><strong>Evidence Bundle Artifacts</strong>`;
+        r.artifacts.forEach((a, idx) => {
+          const id = `${container.id}-art-${idx}`;
+          html += `<div class="artifact-row"><div><span>${esc(a.path)}</span> <span class="sha">(${esc(a.sha256.slice(0, 12))}…)</span></div><button class="btn art-view-btn" data-path="${esc(a.path)}" data-target="${id}">View</button></div><pre class="codebox" id="${id}" style="display:none;margin:6px 0;"></pre>`;
+        });
         html += `</div>`;
       }
-
-      if (r.artifacts && r.artifacts.length) {
-        html += `<div class="subcard"><strong>Evidence Bundle Artifacts</strong><div id="artifactList">`;
-        r.artifacts.forEach((a, idx) => {
-          html += `
-            <div class="artifact-row">
-              <div><span>${esc(a.path)}</span> <span class="sha">(${esc(a.sha256.slice(0, 12))}…)</span></div>
-              <button class="btn art-view-btn" data-path="${esc(a.path)}" data-idx="${idx}">View</button>
-            </div>
-            <pre class="codebox" id="art-preview-${idx}" style="display:none;margin:6px 0;"></pre>`;
-        });
-        html += `</div></div>`;
-      }
-
-      resultsBody.innerHTML = html;
-      resultsBody.querySelectorAll(".art-view-btn").forEach((btn) => {
+      container.innerHTML = html;
+      container.querySelectorAll(".art-view-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const preview = document.getElementById(`art-preview-${btn.dataset.idx}`);
-          if (preview.style.display === "block") {
-            preview.style.display = "none";
-          } else {
-            viewArtifact(runId, btn.dataset.path, preview);
-          }
+          const el = document.getElementById(btn.dataset.target);
+          if (el.style.display === "block") el.style.display = "none";
+          else viewArtifact(runId, btn.dataset.path, el);
         });
       });
     }
 
-    async function runCheck() {
-      runBtn.disabled = true;
-      runBtn.textContent = "Verifying…";
+    // View 1 logic
+    const editor = document.getElementById("editor");
+    const modeSelect = document.getElementById("modeSelect");
+    const byteCount = document.getElementById("byteCount");
+    const runBtn = document.getElementById("runBtn");
+    const resultsBody = document.getElementById("resultsBody");
+    let lastPayload = null;
+    let activeTab = "summary";
+
+    function updateByteCount() { byteCount.textContent = `${new TextEncoder().encode(editor.value).length.toLocaleString()} bytes`; }
+    function loadPreset(key) { const o = PRESETS[key]; editor.value = JSON.stringify(o, null, 2); if (o.mode) modeSelect.value = o.mode; updateByteCount(); }
+    document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => loadPreset(b.dataset.preset)));
+    editor.addEventListener("input", updateByteCount);
+    modeSelect.addEventListener("change", () => { try { const p = JSON.parse(editor.value); if (p && p.kind === "model") { p.mode = modeSelect.value; editor.value = JSON.stringify(p, null, 2); updateByteCount(); } } catch (_) {} });
+    document.getElementById("formatBtn").addEventListener("click", () => { try { editor.value = JSON.stringify(JSON.parse(editor.value), null, 2); updateByteCount(); } catch (e) { alert("Invalid JSON: " + e.message); } });
+    document.getElementById("tabSummary").addEventListener("click", () => { activeTab = "summary"; document.getElementById("tabSummary").classList.add("active"); document.getElementById("tabRaw").classList.remove("active"); if (lastPayload) renderResultInto(resultsBody, lastPayload, false); });
+    document.getElementById("tabRaw").addEventListener("click", () => { activeTab = "raw"; document.getElementById("tabRaw").classList.add("active"); document.getElementById("tabSummary").classList.remove("active"); if (lastPayload) renderResultInto(resultsBody, lastPayload, true); });
+
+    async function runModelCheck() {
+      runBtn.disabled = true; runBtn.textContent = "Verifying…";
       const t0 = performance.now();
       try {
-        const res = await fetch("/v2/check", {
+        const res = await fetch("/v2/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: editor.value });
+        const body = await res.json();
+        lastPayload = { httpStatus: res.status, exitCode: body.exitCode ?? parseInt(res.headers.get("X-SProof-Exit-Code") || "4", 10), runId: body.runId || "", body, elapsedMs: Math.round(performance.now() - t0) };
+        renderResultInto(resultsBody, lastPayload, activeTab === "raw");
+      } finally { runBtn.disabled = false; runBtn.textContent = "Run Verification"; }
+    }
+    runBtn.addEventListener("click", runModelCheck);
+    editor.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); runModelCheck(); } });
+
+    // View 2 logic (C / C++ CBMC)
+    const cCandEditor = document.getElementById("cCandEditor");
+    const cHarnEditor = document.getElementById("cHarnEditor");
+    const cEntryFn = document.getElementById("cEntryFn");
+    const cAssertId = document.getElementById("cAssertId");
+    const cUnwind = document.getElementById("cUnwind");
+    const runCBtn = document.getElementById("runCBtn");
+    const cResultsBody = document.getElementById("cResultsBody");
+
+    function loadCPreset(key) {
+      const p = C_PRESETS[key];
+      cCandEditor.value = p.cand; cHarnEditor.value = p.harn;
+      cEntryFn.value = p.entry; cAssertId.value = p.assertId; cUnwind.value = p.unwind;
+    }
+    document.querySelectorAll("[data-cpreset]").forEach((b) => b.addEventListener("click", () => loadCPreset(b.dataset.cpreset)));
+
+    runCBtn.addEventListener("click", async () => {
+      runCBtn.disabled = true; runCBtn.textContent = "Running CBMC…";
+      const t0 = performance.now();
+      try {
+        const res = await fetch("/v2/check-c-inline", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: editor.value
+          body: JSON.stringify({
+            candidateSource: cCandEditor.value,
+            harnessSource: cHarnEditor.value,
+            entryFunction: cEntryFn.value.trim(),
+            assertionId: cAssertId.value.trim(),
+            unwind: parseInt(cUnwind.value, 10) || 4
+          })
         });
-        const elapsedMs = Math.round(performance.now() - t0);
-        const exitHeader = parseInt(res.headers.get("X-SProof-Exit-Code") || "4", 10);
         const body = await res.json();
-        lastPayload = {
-          httpStatus: res.status,
-          exitCode: body.exitCode !== undefined ? body.exitCode : exitHeader,
-          runId: body.runId || "",
-          body,
-          elapsedMs
-        };
-        renderLast();
-      } catch (e) {
-        resultsBody.innerHTML = `<div class="banner exit-4"><strong>Request failed:</strong> ${esc(e.message)}</div>`;
-      } finally {
-        runBtn.disabled = false;
-        runBtn.textContent = "Run Verification";
-      }
-    }
+        renderResultInto(cResultsBody, { httpStatus: res.status, exitCode: body.exitCode ?? parseInt(res.headers.get("X-SProof-Exit-Code") || "4", 10), runId: body.runId || "", body, elapsedMs: Math.round(performance.now() - t0) }, false);
+      } finally { runCBtn.disabled = false; runCBtn.textContent = "Verify C Code (CBMC)"; }
+    });
 
-    runBtn.addEventListener("click", runCheck);
-    editor.addEventListener("keydown", (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-        e.preventDefault();
-        runCheck();
-      }
+    // View 3 logic (Any-Language Inspector)
+    const inspectEditor = document.getElementById("inspectEditor");
+    const inspectLang = document.getElementById("inspectLang");
+    const inspectBtn = document.getElementById("inspectBtn");
+    const inspectResultsBody = document.getElementById("inspectResultsBody");
+
+    function loadIPreset(key) {
+      const p = INSPECT_PRESETS[key];
+      inspectLang.value = p.lang;
+      inspectEditor.value = p.code;
+    }
+    document.querySelectorAll("[data-ipreset]").forEach((b) => b.addEventListener("click", () => loadIPreset(b.dataset.ipreset)));
+
+    inspectBtn.addEventListener("click", async () => {
+      inspectBtn.disabled = true; inspectBtn.textContent = "Inspecting…";
+      try {
+        const res = await fetch("/v2/inspect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ language: inspectLang.value, source: inspectEditor.value })
+        });
+        const info = await res.json();
+        const funcsHtml = (info.functions || []).length
+          ? info.functions.map((f) => `<span class="badge neutral">${esc(f.name)}(${esc(f.params)}) → ${esc(f.returnType)}</span>`).join(" ")
+          : `<span class="badge neutral">No top-level functions detected</span>`;
+        const risksHtml = (info.risks || []).length
+          ? `<ul class="risk-list">${info.risks.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`
+          : `<div class="meta-row">No loops, overflow ops, or impure side effects detected.</div>`;
+        inspectResultsBody.innerHTML = `
+          <div class="subcard">
+            <div class="subcard-top"><strong>Recommended Path</strong><span class="badge ${info.recommendation.supportedNatively ? "proven" : "neutral"}">${esc(info.recommendation.recommendedKind)} · ${esc(info.recommendation.tool)}</span></div>
+            <div class="meta-row">${funcsHtml}</div>
+          </div>
+          <div class="subcard"><strong>Semantic &amp; Verification Risks</strong>${risksHtml}</div>
+          ${info.starterHarness ? `<div class="subcard"><strong>Starter C/C++ CBMC Harness</strong><pre class="codebox">${esc(info.starterHarness)}</pre></div>` : ""}
+          <div class="subcard"><strong>Starter SProof Model Template</strong><pre class="codebox">${esc(JSON.stringify(info.starterModel, null, 2))}</pre></div>`;
+      } finally { inspectBtn.disabled = false; inspectBtn.textContent = "Inspect Code"; }
     });
 
     loadPreset("ccre");
+    loadCPreset("clamp_good");
+    loadIPreset("python");
     fetchHealth();
   </script>
 </body>

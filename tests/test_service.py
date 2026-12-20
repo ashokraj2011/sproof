@@ -109,6 +109,32 @@ class TestSProofService(unittest.TestCase):
         self.assertEqual(bad_headers.get("X-SProof-Exit-Code"), "3")
         self.assertEqual(bad_data["error"]["code"], "unbound")
 
+        # 5. Multi-language /v2/inspect endpoint
+        i_status, i_data, _ = self._post_json(
+            "/v2/inspect",
+            {"language": "python", "source": "def f(x: int) -> int:\n    return x + 1\n"},
+        )
+        self.assertEqual(i_status, 200)
+        self.assertEqual(i_data["language"], "python")
+        self.assertEqual(i_data["functions"][0]["name"], "f")
+
+        # 6. Inline C/C++ CBMC endpoint (/v2/check-c-inline)
+        if health["backends"]["cCbmc"]:
+            c_status, c_data, _ = self._post_json(
+                "/v2/check-c-inline",
+                {
+                    "candidateSource": "int clamp(int v, int lo, int hi) { if (v < lo) return lo; if (v > hi) return hi; return v; }\n",
+                    "harnessSource": "#include <assert.h>\nint clamp(int v, int lo, int hi);\nint nondet_int(void);\nvoid __CPROVER_assume(_Bool);\nvoid h(void) { int v=nondet_int(), lo=nondet_int(), hi=nondet_int(); __CPROVER_assume(lo<=hi); int r=clamp(v,lo,hi); assert(r>=lo && r<=hi); }\n",
+                    "entryFunction": "h",
+                    "assertionId": "h.assertion.1",
+                    "unwind": 4,
+                },
+            )
+            self.assertEqual(c_status, 200)
+            self.assertEqual(c_data["exitCode"], 0)
+            self.assertEqual(c_data["result"]["results"][0]["status"], "proven")
+            self.assertEqual(c_data["result"]["results"][0]["reachability"]["status"], "reachable")
+
 
 if __name__ == "__main__":
     unittest.main()
