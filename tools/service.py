@@ -45,6 +45,7 @@ from sproof.evidence import (
     sha256_file,
 )
 from sproof.java import JavaConfig
+from tools.auto_prove import prove_c_program, prove_java_program, prove_python_program
 from tools.inspect_code import inspect_source
 
 _RUN_ID_RE = re.compile(r"^[a-f0-9]{32}$")
@@ -187,7 +188,7 @@ class SProofRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = unquote(self.path.split("?", 1)[0])
-        if path not in ("/v2/check", "/v2/inspect", "/v2/check-c-inline"):
+        if path not in ("/v2/check", "/v2/inspect", "/v2/check-c-inline", "/v2/prove-program"):
             self._send_json(
                 HTTPStatus.NOT_FOUND,
                 {"version": WIRE_VERSION, "error": {"code": "shape", "path": path, "message": "Unknown endpoint."}},
@@ -224,6 +225,80 @@ class SProofRequestHandler(BaseHTTPRequestHandler):
             return
 
         raw_bytes = self.rfile.read(content_len)
+
+        if path == "/v2/prove-program":
+            try:
+                body = json.loads(raw_bytes.decode("utf-8"))
+                lang = str(body.get("language", "python")).lower()
+                source = str(body.get("source", ""))
+                pre = str(body.get("precondition", ""))
+                post = str(body.get("postcondition", ""))
+                mode = str(body.get("mode", "certified-smt"))
+                unwind = int(body.get("unwind", 8))
+            except Exception as exc:
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST,
+                    {"version": WIRE_VERSION, "error": {"code": "shape", "path": "", "message": f"Invalid prove-program payload: {exc}"}},
+                )
+                return
+
+            run_id = uuid.uuid4().hex
+            ev_dir = self.server.evidence_root / run_id
+            stage_dir = self.server.evidence_root / f"_prove_{run_id}"
+            try:
+                if lang == "python":
+                    out = prove_python_program(
+                        source=source,
+                        precondition=pre,
+                        postcondition=post,
+                        mode=mode,
+                        evidence_dir=ev_dir,
+                        engine_config=self.server.engine_config,
+                    )
+                elif lang in ("c", "cpp"):
+                    out = prove_c_program(
+                        source=source,
+                        precondition=pre,
+                        postcondition=post,
+                        unwind=unwind,
+                        stage_dir=stage_dir,
+                        evidence_dir=ev_dir,
+                        engine_config=self.server.engine_config,
+                        native_configs=self.server.native_configs,
+                    )
+                elif lang == "java":
+                    out = prove_java_program(
+                        source=source,
+                        precondition=pre,
+                        postcondition=post,
+                        unwind=unwind,
+                        stage_dir=stage_dir,
+                        evidence_dir=ev_dir,
+                        engine_config=self.server.engine_config,
+                        native_configs=self.server.native_configs,
+                    )
+                else:
+                    raise ValueError(f"Unsupported auto-prove language {lang!r}; choose python, c, or java.")
+
+                self._send_json(
+                    HTTPStatus.OK,
+                    {"runId": run_id, **out},
+                    extra_headers={
+                        "X-SProof-Run-Id": run_id,
+                        "X-SProof-Exit-Code": str(out["exitCode"]),
+                    },
+                )
+            except (ValueError, RequestError) as exc:
+                msg = exc.message if isinstance(exc, RequestError) else str(exc)
+                code = exc.code if isinstance(exc, RequestError) else "shape"
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST,
+                    {"version": WIRE_VERSION, "error": {"code": code, "path": "", "message": msg}},
+                    extra_headers={"X-SProof-Exit-Code": "3"},
+                )
+            except InternalIntegrityError as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, exc.to_response(), extra_headers={"X-SProof-Exit-Code": "4"})
+            return
 
         if path == "/v2/inspect":
             try:

@@ -176,13 +176,67 @@
   </header>
 
   <nav class="nav-bar">
-    <button class="nav-tab active" data-view="viewModel">1. Model &amp; Certified SMT</button>
-    <button class="nav-tab" data-view="viewC">2. C / C++ Verifier (CBMC)</button>
-    <button class="nav-tab" data-view="viewInspect">3. Any-Language Code Inspector</button>
+    <button class="nav-tab active" data-view="viewProve">1. Paste Program → Generate Proof</button>
+    <button class="nav-tab" data-view="viewModel">2. Model &amp; Certified SMT (JSON)</button>
+    <button class="nav-tab" data-view="viewC">3. C / C++ Custom Harness</button>
+    <button class="nav-tab" data-view="viewInspect">4. Any-Language Inspector</button>
   </nav>
 
+  <!-- VIEW 0: PASTE PROGRAM -> AUTO-GENERATE FORMAL PROOF -->
+  <div id="viewProve" class="view active">
+    <div class="presets">
+      <span class="presets-label">Try a Program:</span>
+      <button class="preset-btn" data-ppreset="py_cert">Python Linear Bound (Carcara Certified Proof)</button>
+      <button class="preset-btn" data-ppreset="py_clamp">Python Clamp (cvc5 SMT Proof)</button>
+      <button class="preset-btn" data-ppreset="py_bug">Python Buggy Discount (Counterexample)</button>
+      <button class="preset-btn" data-ppreset="c_clamp">C Clamp (CBMC Proof)</button>
+      <button class="preset-btn" data-ppreset="java_clamp">Java Clamp (JBMC Bytecode Proof)</button>
+      <button class="preset-btn" data-ppreset="java_overflow">Java 32-bit Overflow Bug (JBMC)</button>
+    </div>
+    <main>
+      <section class="card">
+        <div class="card-header">
+          <h2>Paste Program &amp; Property to Prove</h2>
+          <div class="controls">
+            <select id="proveLang" class="mode-select">
+              <option value="python">Python → SMT / Carcara Proof</option>
+              <option value="c">C → CBMC Formal Proof</option>
+              <option value="java">Java → JBMC Bytecode Proof</option>
+            </select>
+            <select id="proveMode" class="mode-select" title="Python SMT mode">
+              <option value="certified-smt">certified-smt (Carcara)</option>
+              <option value="smt">smt (cvc5)</option>
+              <option value="auto">auto</option>
+            </select>
+            <button id="proveBtn" class="btn btn-primary">Generate Formal Proof</button>
+          </div>
+        </div>
+        <div class="field-label">Program Source Code</div>
+        <textarea id="proveSource" class="code-editor" style="min-height:260px" spellcheck="false"></textarea>
+        <div class="field-label">Precondition / Assumptions (optional, e.g. <code>lo &lt;= hi</code>)</div>
+        <div style="padding:8px 14px;background:#090d1a;">
+          <input id="provePre" class="text-input" style="width:100%;font-family:var(--mono);font-size:13px;" placeholder="e.g. lo <= hi" />
+        </div>
+        <div class="field-label">Property / Postcondition to Prove (use <code>result</code> for return value)</div>
+        <div style="padding:8px 14px;background:#090d1a;">
+          <input id="provePost" class="text-input" style="width:100%;font-family:var(--mono);font-size:13px;" placeholder="e.g. result >= lo and result <= hi" />
+        </div>
+        <div class="editor-footer">
+          <span>SProof translates your program + property and returns a verifiable proof certificate or counterexample.</span>
+          <span id="proveHint">Python / C / Java</span>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-header"><h2>Formal Proof Certificate &amp; Verification Result</h2></div>
+        <div class="results-body" id="proveResultsBody">
+          <div class="empty-state">Paste a Python, C, or Java function and property on the left, then click <strong>Generate Formal Proof</strong>.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
   <!-- VIEW 1: MODEL & SMT -->
-  <div id="viewModel" class="view active">
+  <div id="viewModel" class="view">
     <div class="presets">
       <span class="presets-label">Examples:</span>
       <button class="preset-btn" data-preset="ccre">CCRE Group Bug (exact)</button>
@@ -556,6 +610,117 @@
       } finally { inspectBtn.disabled = false; inspectBtn.textContent = "Inspect Code"; }
     });
 
+    // View 0 logic: Paste Program -> Generate Formal Proof
+    const PROVE_PRESETS = {
+      py_cert: {
+        lang: "python",
+        mode: "certified-smt",
+        source: "def total_score(x: int, y: int) -> int:\n    return x + y\n",
+        pre: "x >= 10 and y >= 5",
+        post: "result >= 15"
+      },
+      py_clamp: {
+        lang: "python",
+        mode: "smt",
+        source: "def clamp(v: int, lo: int, hi: int) -> int:\n    if v < lo:\n        return lo\n    if v > hi:\n        return hi\n    return v\n",
+        pre: "lo <= hi",
+        post: "result >= lo and result <= hi"
+      },
+      py_bug: {
+        lang: "python",
+        mode: "smt",
+        source: "def apply_fee(balance: int, vip: bool) -> int:\n    if vip:\n        return balance\n    return balance - 25\n",
+        pre: "balance >= 0",
+        post: "result >= 0"
+      },
+      c_clamp: {
+        lang: "c",
+        mode: "smt",
+        source: "int clamp(int v, int lo, int hi) {\n    if (v < lo) return lo;\n    if (v > hi) return hi;\n    return v;\n}\n",
+        pre: "lo <= hi",
+        post: "result >= lo && result <= hi"
+      },
+      java_clamp: {
+        lang: "java",
+        mode: "smt",
+        source: "public static int clamp(int v, int lo, int hi) {\n    if (v < lo) return lo;\n    if (v > hi) return hi;\n    return v;\n}\n",
+        pre: "lo <= hi",
+        post: "result >= lo && result <= hi"
+      },
+      java_overflow: {
+        lang: "java",
+        mode: "smt",
+        source: "public static boolean faultyGreaterThan(int a, int b) {\n    return (a - b) > 0;\n}\n",
+        pre: "",
+        post: "result == (a > b)"
+      }
+    };
+
+    const proveLang = document.getElementById("proveLang");
+    const proveMode = document.getElementById("proveMode");
+    const proveSource = document.getElementById("proveSource");
+    const provePre = document.getElementById("provePre");
+    const provePost = document.getElementById("provePost");
+    const proveBtn = document.getElementById("proveBtn");
+    const proveResultsBody = document.getElementById("proveResultsBody");
+
+    function syncProveModeVisibility() {
+      proveMode.style.display = proveLang.value === "python" ? "inline-block" : "none";
+    }
+    proveLang.addEventListener("change", syncProveModeVisibility);
+
+    function loadProvePreset(key) {
+      const p = PROVE_PRESETS[key];
+      proveLang.value = p.lang;
+      proveMode.value = p.mode;
+      proveSource.value = p.source;
+      provePre.value = p.pre;
+      provePost.value = p.post;
+      syncProveModeVisibility();
+    }
+    document.querySelectorAll("[data-ppreset]").forEach((b) => b.addEventListener("click", () => loadProvePreset(b.dataset.ppreset)));
+
+    proveBtn.addEventListener("click", async () => {
+      proveBtn.disabled = true;
+      proveBtn.textContent = "Proving…";
+      const t0 = performance.now();
+      try {
+        const res = await fetch("/v2/prove-program", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            language: proveLang.value,
+            mode: proveMode.value,
+            source: proveSource.value,
+            precondition: provePre.value,
+            postcondition: provePost.value,
+            unwind: 8
+          })
+        });
+        const body = await res.json();
+        const elapsedMs = Math.round(performance.now() - t0);
+        renderResultInto(proveResultsBody, {
+          httpStatus: res.status,
+          exitCode: body.exitCode ?? parseInt(res.headers.get("X-SProof-Exit-Code") || "4", 10),
+          runId: body.runId || "",
+          body,
+          elapsedMs
+        }, false);
+        if (body.generatedArtifact) {
+          const genCard = document.createElement("div");
+          genCard.className = "subcard";
+          genCard.innerHTML = `<strong>Auto-Generated Formal Statement (${esc(body.generatedArtifact.kind)})</strong><pre class="codebox">${esc(body.generatedArtifact.content)}</pre>`;
+          proveResultsBody.appendChild(genCard);
+        }
+      } catch (e) {
+        proveResultsBody.innerHTML = `<div class="banner exit-4"><strong>Request failed:</strong> ${esc(e.message)}</div>`;
+      } finally {
+        proveBtn.disabled = false;
+        proveBtn.textContent = "Generate Formal Proof";
+      }
+    });
+
+    loadProvePreset("py_cert");
     loadPreset("ccre");
     loadCPreset("clamp_good");
     loadIPreset("python");
