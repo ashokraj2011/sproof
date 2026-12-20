@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "kind": "model",
+  "mode": "exact",
+  "variables": {"kg": {"int": [0, 100]}},
+  "assumptions": [],
+  "obligations": [
+    {
+      "id": "dispatch-gap",
+      "claim": "always",
+      "expr": ["or", ["lt", "kg", 10], ["gt", "kg", 10]]
+    },
+    {
+      "id": "dispatch-complete",
+      "claim": "always",
+      "expr": ["or", ["lt", "kg", 10], ["ge", "kg", 10]]
+    }
+  ]
+}

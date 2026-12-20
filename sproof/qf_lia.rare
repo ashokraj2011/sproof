@@ -1,0 +1,27 @@
+(declare-rare-rule arith-elim-gt ((t Int) (s Int))
+  :args (t s)
+  :conclusion (= (> t s) (not (>= s t))))
+
+(declare-rare-rule arith-elim-lt ((t Int) (s Int))
+  :args (t s)
+  :conclusion (= (< t s) (not (>= t s))))
+
+(declare-rare-rule arith-elim-leq ((t Int) (s Int))
+  :args (t s)
+  :conclusion (= (<= t s) (>= s t)))
+
+(declare-rare-rule arith-leq-norm ((t Int) (s Int))
+  :args (t s)
+  :conclusion (= (<= t s) (not (>= t (+ s 1)))))
+
+(declare-rare-rule arith-geq-tighten ((t Int) (s Int))
+  :args (t s)
+  :conclusion (= (not (>= t s)) (>= s (+ t 1))))
+
+(declare-rare-rule bool-double-not-elim ((t Bool))
+  :args (t)
+  :conclusion (= (not (not t)) t))
+
+(declare-rare-rule eq-refl ((t Bool))
+  :args (t)
+  :conclusion (= (= t t) true))

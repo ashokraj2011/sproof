@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "kind": "model",
+  "mode": "certified-smt",
+  "variables": {"a": "int", "b": "int"},
+  "assumptions": [],
+  "obligations": [
+    {
+      "id": "compare-rewrite",
+      "claim": "equivalent",
+      "left": ["gt", "a", "b"],
+      "right": ["gt", ["sub", "a", "b"], 0]
+    }
+  ]
+}

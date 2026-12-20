@@ -1,0 +1,31 @@
+{
+  "sproofVersion": "1.1.0",
+  "wireVersion": 2,
+  "platform": "darwin-arm64",
+  "tools": {
+    "cvc5": {
+      "version": "cvc5 1.5.0 [git 2a078f0 on branch HEAD]",
+      "sha256": "01df574e56dd007d8752fc493c1a0297f72e999d56310592e3537ca6b04f476a"
+    },
+    "carcara": {
+      "version": "carcara 1.2.0",
+      "sha256": "9ce731e457ac04651b6c6172d0f9c712a88c3513ccc0599c622d04b2b8963313",
+      "rareRules": "sproof/qf_lia.rare",
+      "rareRulesSha256": "5d30faedabdde3818d5030100666d76025b14ed1fe0405216b280b4618a646dd"
+    },
+    "jbmc": {
+      "version": "6.11.0 (cbmc-6.11.0)",
+      "sha256": "a3cb2f3be91b2aa8bef9e75862f51afd1a369058813a0e6f4a6b9fdc99906cb1",
+      "modelLibraries": [
+        {
+          "name": "core-models.jar",
+          "sha256": "7ae8884b36ec598d44541d8a7f19f059ed282ebce812d23a1473e66b357d101e"
+        },
+        {
+          "name": "cprover-api.jar",
+          "sha256": "3c8c92f6a91f9ccf5b4d09df1615a3a8d3547d31a39bc3f9f249aa2bec6b199d"
+        }
+      ]
+    }
+  }
+}

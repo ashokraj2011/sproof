@@ -1,0 +1,638 @@
+{
+  "spec": "SProof-v1.1",
+  "wireVersion": 2,
+  "cases": [
+    {
+      "id": "C01-and-commutes-exact",
+      "description": "Boolean equivalence and-commutes in auto/exact mode",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "auto",
+        "variables": {"a": "bool", "b": "bool"},
+        "assumptions": [],
+        "obligations": [
+          {
+            "id": "and-commutes",
+            "claim": "equivalent",
+            "left": ["and", "a", "b"],
+            "right": ["and", "b", "a"]
+          }
+        ]
+      },
+      "expect": {
+        "exitCode": 0,
+        "feasibility": {"status": "sat", "method": "exact_partition", "basis": "validated_witness", "witness": {"a": false, "b": false}},
+        "results": [{"id": "and-commutes", "status": "proven", "method": "exact_partition", "basis": "exact_decision"}]
+      }
+    },
+    {
+      "id": "C02-unconstrained-adult-disproven",
+      "description": "Spec §5 example: unconstrained allowed fails adult invariant",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "auto",
+        "variables": {"age": {"int": [0, 130]}, "allowed": "bool"},
+        "assumptions": [],
+        "obligations": [
+          {
+            "id": "adult",
+            "claim": "always",
+            "expr": ["or", ["not", ["lt", "age", 18]], ["not", "allowed"]]
+          }
+        ]
+      },
+      "expect": {
+        "exitCode": 1,
+        "results": [{"id": "adult", "status": "disproven", "method": "exact_partition", "basis": "validated_witness", "witness": {"age": "0", "allowed": true}}]
+      }
+    },
+    {
+      "id": "C03-ccre-same-record-disproven",
+      "description": "Spec §11.1 CCRE group optimization bug counterexample",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {"p0": "bool", "q0": "bool", "p1": "bool", "q1": "bool"},
+        "assumptions": [],
+        "obligations": [
+          {
+            "id": "same-record",
+            "claim": "equivalent",
+            "left": ["or", ["and", "p0", "q0"], ["and", "p1", "q1"]],
+            "right": ["and", ["or", "p0", "p1"], ["or", "q0", "q1"]]
+          }
+        ]
+      },
+      "expect": {
+        "exitCode": 1,
+        "results": [
+          {
+            "id": "same-record",
+            "status": "disproven",
+            "method": "exact_partition",
+            "basis": "validated_witness",
+            "witness": {"p0": false, "p1": true, "q0": true, "q1": false}
+          }
+        ]
+      }
+    },
+    {
+      "id": "C04-weak-eligibility-contract",
+      "description": "Spec §10 weak contract exposes age=18 eligible=false",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {"age": {"int": [0, 130]}, "eligible": "bool"},
+        "assumptions": [],
+        "obligations": [
+          {
+            "id": "weak-contract",
+            "claim": "possible",
+            "expr": [
+              "and",
+              ["or", ["ge", "age", 18], ["not", "eligible"]],
+              ["not", ["eq", "eligible", ["ge", "age", 18]]]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "exitCode": 0,
+        "results": [
+          {
+            "id": "weak-contract",
+            "status": "proven",
+            "method": "exact_partition",
+            "basis": "validated_witness",
+            "witness": {"age": "18", "eligible": false}
+          }
+        ]
+      }
+    },
+    {
+      "id": "C05-parcel-dispatch-gap",
+      "description": "Spec §11.4 parcel route gap at 10 kg",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {"kg": {"int": [0, 100]}},
+        "assumptions": [],
+        "obligations": [
+          {
+            "id": "complete",
+            "claim": "always",
+            "expr": ["or", ["lt", "kg", 10], ["gt", "kg", 10]]
+          }
+        ]
+      },
+      "expect": {
+        "exitCode": 1,
+        "results": [
+          {
+            "id": "complete",
+            "status": "disproven",
+            "witness": {"kg": "10"}
+          }
+        ]
+      }
+    },
+    {
+      "id": "C06-parcel-dispatch-complete",
+      "description": "Spec §11.4 parcel route fixed with >= 10 kg",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {"kg": {"int": [0, 100]}},
+        "assumptions": [],
+        "obligations": [
+          {
+            "id": "complete",
+            "claim": "always",
+            "expr": ["or", ["lt", "kg", 10], ["ge", "kg", 10]]
+          }
+        ]
+      },
+      "expect": {
+        "exitCode": 0,
+        "results": [{"id": "complete", "status": "proven", "basis": "exact_decision"}]
+      }
+    },
+    {
+      "id": "C07-empty-variables-tautology",
+      "description": "Empty variables object and constant true/false obligations",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {},
+        "assumptions": [],
+        "obligations": [
+          {"id": "const-true", "claim": "always", "expr": true},
+          {"id": "const-pos", "claim": "possible", "expr": ["lt", 1, 2]}
+        ]
+      },
+      "expect": {
+        "exitCode": 0,
+        "results": [
+          {"id": "const-true", "status": "proven", "basis": "exact_decision"},
+          {"id": "const-pos", "status": "proven", "basis": "validated_witness", "witness": {}}
+        ]
+      }
+    },
+    {
+      "id": "C08-infeasible-assumptions-no-credit",
+      "description": "Infeasible assumptions yield unknown/empty_domain for all claims",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {"x": {"int": [0, 10]}},
+        "assumptions": [["lt", "x", 5], ["gt", "x", 5]],
+        "obligations": [
+          {"id": "vacuous-always", "claim": "always", "expr": false},
+          {"id": "vacuous-possible", "claim": "possible", "expr": true}
+        ]
+      },
+      "expect": {
+        "exitCode": 2,
+        "feasibility": {"status": "unsat", "basis": "exact_decision"},
+        "results": [
+          {"id": "vacuous-always", "status": "unknown", "reason": "empty_domain", "basis": "none"},
+          {"id": "vacuous-possible", "status": "unknown", "reason": "empty_domain", "basis": "none"}
+        ]
+      }
+    },
+    {
+      "id": "C09-possible-disproven-exit-1",
+      "description": "Refuted possible claim returns disproven and exit 1",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {"x": {"int": [0, 10]}},
+        "assumptions": [["le", "x", 5]],
+        "obligations": [
+          {"id": "impossible-high", "claim": "possible", "expr": ["gt", "x", 5]}
+        ]
+      },
+      "expect": {
+        "exitCode": 1,
+        "results": [{"id": "impossible-high", "status": "disproven", "basis": "exact_decision"}]
+      }
+    },
+    {
+      "id": "C10-unused-unbounded-witness-zero",
+      "description": "Unused unbounded integer variable is completed with 0 in exact mode",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {"flag": "bool", "unused_int": "int"},
+        "assumptions": [],
+        "obligations": [
+          {"id": "flag-true", "claim": "possible", "expr": "flag"}
+        ]
+      },
+      "expect": {
+        "exitCode": 0,
+        "results": [
+          {"id": "flag-true", "status": "proven", "witness": {"flag": true, "unused_int": "0"}}
+        ]
+      }
+    },
+    {
+      "id": "C11-signed-bounds-exact",
+      "description": "Negative integer bounds and reversed literal-first comparisons",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {"temp": {"int": [-40, 40]}},
+        "assumptions": [["le", -10, "temp"], ["ge", 10, "temp"]],
+        "obligations": [
+          {"id": "in-band", "claim": "always", "expr": ["and", ["ge", "temp", -10], ["le", "temp", 10]]},
+          {"id": "can-be-zero", "claim": "possible", "expr": ["eq", 0, "temp"]}
+        ]
+      },
+      "expect": {
+        "exitCode": 0,
+        "results": [
+          {"id": "in-band", "status": "proven"},
+          {"id": "can-be-zero", "status": "proven", "witness": {"temp": "0"}}
+        ]
+      }
+    },
+    {
+      "id": "C12-ite-bool-exact",
+      "description": "Boolean ite in exact mode",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {"c": "bool", "a": "bool", "b": "bool"},
+        "assumptions": [],
+        "obligations": [
+          {
+            "id": "ite-equiv",
+            "claim": "equivalent",
+            "left": ["ite", "c", "a", "b"],
+            "right": ["or", ["and", "c", "a"], ["and", ["not", "c"], "b"]]
+          }
+        ]
+      },
+      "expect": {
+        "exitCode": 0,
+        "results": [{"id": "ite-equiv", "status": "proven", "basis": "exact_decision"}]
+      }
+    },
+    {
+      "id": "C13-exact-fragment-rejection",
+      "description": "Linear arithmetic rejected with exact_fragment in exact mode",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {"a": {"int": [0, 10]}, "b": {"int": [0, 10]}},
+        "assumptions": [],
+        "obligations": [
+          {"id": "sum-check", "claim": "possible", "expr": ["eq", ["add", "a", "b"], 5]}
+        ]
+      },
+      "expect": {
+        "exitCode": 2,
+        "results": [{"id": "sum-check", "status": "unsupported", "reason": "exact_fragment", "basis": "none"}]
+      }
+    },
+    {
+      "id": "C14-nonlinear-obligation-isolated",
+      "description": "Nonlinear obligation yields unsupported/nonlinear without failing valid sibling",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {"x": {"int": [0, 5]}, "y": {"int": [0, 5]}},
+        "assumptions": [],
+        "obligations": [
+          {"id": "good", "claim": "possible", "expr": ["eq", "x", 3]},
+          {"id": "bad-nl", "claim": "possible", "expr": ["eq", ["mul", "x", "y"], 6]}
+        ]
+      },
+      "expect": {
+        "exitCode": 2,
+        "results": [
+          {"id": "good", "status": "proven", "witness": {"x": "3", "y": "0"}},
+          {"id": "bad-nl", "status": "unsupported", "reason": "nonlinear", "basis": "none"}
+        ]
+      }
+    },
+    {
+      "id": "C15-nonlinear-shared-assumption",
+      "description": "Nonlinear shared assumption yields unsupported/nonlinear for all obligations",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "auto",
+        "variables": {"x": "int", "y": "int"},
+        "assumptions": [["eq", ["mul", "x", "y"], 10]],
+        "obligations": [
+          {"id": "ob1", "claim": "always", "expr": true}
+        ]
+      },
+      "expect": {
+        "exitCode": 2,
+        "feasibility": {"status": "unsupported", "reason": "nonlinear"},
+        "results": [{"id": "ob1", "status": "unsupported", "reason": "nonlinear"}]
+      }
+    },
+    {
+      "id": "C16-mixed-disproven-and-unknown-exit-1",
+      "description": "Exit code 1 takes precedence when both disproven and unsupported exist",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "exact",
+        "variables": {"x": {"int": [0, 5]}, "y": {"int": [0, 5]}},
+        "assumptions": [],
+        "obligations": [
+          {"id": "nl", "claim": "possible", "expr": ["eq", ["mul", "x", "y"], 4]},
+          {"id": "fail", "claim": "always", "expr": ["lt", "x", 3]}
+        ]
+      },
+      "expect": {
+        "exitCode": 1,
+        "results": [
+          {"id": "nl", "status": "unsupported", "reason": "nonlinear"},
+          {"id": "fail", "status": "disproven", "witness": {"x": "3", "y": "0"}}
+        ]
+      }
+    },
+    {
+      "id": "C17-smt-relational-rewrite",
+      "description": "Spec §11.2 a > b equivalent to a - b > 0 over unbounded ints",
+      "requiresTools": ["cvc5"],
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "smt",
+        "variables": {"a": "int", "b": "int"},
+        "assumptions": [],
+        "obligations": [
+          {
+            "id": "compare-rewrite",
+            "claim": "equivalent",
+            "left": ["gt", "a", "b"],
+            "right": ["gt", ["sub", "a", "b"], 0]
+          }
+        ]
+      },
+      "expect": {
+        "exitCode": 0,
+        "results": [{"id": "compare-rewrite", "status": "proven", "method": "smt_cvc5", "basis": "trusted_solver"}]
+      }
+    },
+    {
+      "id": "C18-certified-smt-relational-rewrite",
+      "description": "Spec §11.2 a > b equivalent to a - b > 0 with Carcara checked certificate",
+      "requiresTools": ["cvc5", "carcara"],
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "certified-smt",
+        "variables": {"a": "int", "b": "int"},
+        "assumptions": [],
+        "obligations": [
+          {
+            "id": "compare-rewrite-cert",
+            "claim": "equivalent",
+            "left": ["gt", "a", "b"],
+            "right": ["gt", ["sub", "a", "b"], 0]
+          }
+        ]
+      },
+      "expect": {
+        "exitCode": 0,
+        "results": [{"id": "compare-rewrite-cert", "status": "proven", "basis": "checked_certificate"}]
+      }
+    },
+    {
+      "id": "C19-smt-linear-mul-and-ite",
+      "description": "Linear multiplication by constant and integer ite in SMT mode",
+      "requiresTools": ["cvc5"],
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "auto",
+        "variables": {"balance": "int", "credit": "int", "vip": "bool"},
+        "assumptions": [["ge", "balance", 0], ["ge", "credit", 0]],
+        "obligations": [
+          {
+            "id": "nonneg-total",
+            "claim": "always",
+            "expr": ["ge", ["ite", "vip", ["add", "balance", ["mul", 2, "credit"]], ["add", "balance", "credit"]], "balance"]
+          }
+        ]
+      },
+      "expect": {
+        "exitCode": 0,
+        "results": [{"id": "nonneg-total", "status": "proven", "method": "smt_cvc5", "basis": "trusted_solver"}]
+      }
+    },
+    {
+      "id": "C20-smt-witness-beyond-safe-int",
+      "description": "SP-03 witness beyond JS safe integer range encoded as canonical decimal string",
+      "requiresTools": ["cvc5"],
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "smt",
+        "variables": {"big": "int"},
+        "assumptions": [],
+        "obligations": [
+          {
+            "id": "huge-witness",
+            "claim": "possible",
+            "expr": ["gt", "big", ["mul", 1000000, 9007199254740991]]
+          }
+        ]
+      },
+      "expect": {
+        "exitCode": 0,
+        "results": [{"id": "huge-witness", "status": "proven", "basis": "validated_witness"}]
+      }
+    },
+    {
+      "id": "C21-smt-int-equivalence-disproven",
+      "description": "Integer equivalence disagreement returns leftValue and rightValue",
+      "requiresTools": ["cvc5"],
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "smt",
+        "variables": {"x": "int"},
+        "assumptions": [["ge", "x", 0]],
+        "obligations": [
+          {
+            "id": "not-equal",
+            "claim": "equivalent",
+            "left": ["add", "x", 1],
+            "right": ["mul", 2, "x"]
+          }
+        ]
+      },
+      "expect": {
+        "exitCode": 1,
+        "results": [{"id": "not-equal", "status": "disproven", "basis": "validated_witness"}]
+      }
+    },
+    {
+      "id": "C22-smt-infeasible-assumptions",
+      "description": "Infeasible linear arithmetic assumptions in SMT mode yield empty_domain",
+      "requiresTools": ["cvc5"],
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "mode": "smt",
+        "variables": {"x": "int", "y": "int"},
+        "assumptions": [["gt", "x", "y"], ["gt", "y", "x"]],
+        "obligations": [
+          {"id": "vacuous", "claim": "always", "expr": ["eq", "x", 0]}
+        ]
+      },
+      "expect": {
+        "exitCode": 2,
+        "feasibility": {"status": "unsat"},
+        "results": [{"id": "vacuous", "status": "unknown", "reason": "empty_domain"}]
+      }
+    },
+    {
+      "id": "C23-err-wrong-version",
+      "description": "Invalid wire version rejected with exit 3 and code version",
+      "request": {
+        "version": 1,
+        "kind": "model",
+        "variables": {},
+        "assumptions": [],
+        "obligations": [{"id": "a", "claim": "always", "expr": true}]
+      },
+      "expect": {"exitCode": 3, "errorCode": "version"}
+    },
+    {
+      "id": "C24-err-unknown-field",
+      "description": "Unknown top-level field rejected with code shape",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "extra": 1,
+        "variables": {},
+        "assumptions": [],
+        "obligations": [{"id": "a", "claim": "always", "expr": true}]
+      },
+      "expect": {"exitCode": 3, "errorCode": "shape"}
+    },
+    {
+      "id": "C25-err-empty-obligations",
+      "description": "Empty obligations array rejected with code shape",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "variables": {},
+        "assumptions": [],
+        "obligations": []
+      },
+      "expect": {"exitCode": 3, "errorCode": "shape"}
+    },
+    {
+      "id": "C26-err-duplicate-obligation-id",
+      "description": "Duplicate obligation id rejected with code duplicate_id",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "variables": {},
+        "assumptions": [],
+        "obligations": [
+          {"id": "dup", "claim": "always", "expr": true},
+          {"id": "dup", "claim": "possible", "expr": true}
+        ]
+      },
+      "expect": {"exitCode": 3, "errorCode": "duplicate_id"}
+    },
+    {
+      "id": "C27-err-bad-domain-order",
+      "description": "Bounded integer domain with lo > hi rejected with code domain",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "variables": {"x": {"int": [10, 5]}},
+        "assumptions": [],
+        "obligations": [{"id": "a", "claim": "always", "expr": true}]
+      },
+      "expect": {"exitCode": 3, "errorCode": "domain"}
+    },
+    {
+      "id": "C28-err-unbound-variable",
+      "description": "Unbound variable rejected with code unbound",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "variables": {},
+        "assumptions": [],
+        "obligations": [{"id": "a", "claim": "always", "expr": "missing"}]
+      },
+      "expect": {"exitCode": 3, "errorCode": "unbound"}
+    },
+    {
+      "id": "C29-err-unknown-operator",
+      "description": "Unknown operator rejected with code operator",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "variables": {"a": "bool"},
+        "assumptions": [],
+        "obligations": [{"id": "a", "claim": "always", "expr": ["xor", "a", true]}]
+      },
+      "expect": {"exitCode": 3, "errorCode": "operator"}
+    },
+    {
+      "id": "C30-err-bad-arity",
+      "description": "Bad arity for 'and' rejected with code arity",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "variables": {"a": "bool"},
+        "assumptions": [],
+        "obligations": [{"id": "a", "claim": "always", "expr": ["and", "a"]}]
+      },
+      "expect": {"exitCode": 3, "errorCode": "arity"}
+    },
+    {
+      "id": "C31-err-type-mismatch",
+      "description": "Type mismatch in unreachable ite branch rejected with code type",
+      "request": {
+        "version": 2,
+        "kind": "model",
+        "variables": {"x": {"int": [0, 5]}},
+        "assumptions": [],
+        "obligations": [{"id": "a", "claim": "always", "expr": ["ite", true, true, "x"]}]
+      },
+      "expect": {"exitCode": 3, "errorCode": "type"}
+    },
+    {
+      "id": "C32-err-duplicate-json-key",
+      "description": "Raw JSON with duplicate key rejected with code json",
+      "rawRequest": "{\"version\":2,\"version\":2,\"kind\":\"model\",\"variables\":{},\"assumptions\":[],\"obligations\":[{\"id\":\"a\",\"claim\":\"always\",\"expr\":true}]}",
+      "expect": {"exitCode": 3, "errorCode": "json"}
+    },
+    {
+      "id": "C33-err-float-integer-literal",
+      "description": "Raw JSON with exponent/float number token rejected with code domain",
+      "rawRequest": "{\"version\":2,\"kind\":\"model\",\"variables\":{\"x\":{\"int\":[0,1e2]}},\"assumptions\":[],\"obligations\":[{\"id\":\"a\",\"claim\":\"always\",\"expr\":true}]}",
+      "expect": {"exitCode": 3, "errorCode": "domain"}
+    }
+  ]
+}

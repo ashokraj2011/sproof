@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "kind": "model",
+  "mode": "auto",
+  "variables": {"p0": "bool", "q0": "bool", "p1": "bool", "q1": "bool"},
+  "assumptions": [],
+  "obligations": [
+    {
+      "id": "same-record",
+      "claim": "equivalent",
+      "left": ["or", ["and", "p0", "q0"], ["and", "p1", "q1"]],
+      "right": ["and", ["or", "p0", "p1"], ["or", "q0", "q1"]]
+    }
+  ]
+}

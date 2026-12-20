@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sproof"
+version = "1.1.0"
+description = "SProof v1.1 independent software verification engine"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+sproof = "sproof.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sproof*"]

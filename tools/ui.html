@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SProof v1.1 — Verification Workbench</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #12192f;
+      --panel-2: #18223f;
+      --border: #25335c;
+      --text: #e6ecf8;
+      --muted: #93a3c7;
+      --accent: #5b8cff;
+      --accent-hover: #7aa3ff;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --red: #f43f5e;
+      --red-bg: rgba(244, 63, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --slate: #94a3b8;
+      --slate-bg: rgba(148, 163, 184, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.3px;
+    }
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .health-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--slate);
+    }
+    .pill.ok { color: var(--text); border-color: rgba(34, 197, 94, 0.4); }
+    .pill.ok .dot { background: var(--green); }
+    .pill.off .dot { background: var(--amber); }
+
+    .presets {
+      padding: 12px 22px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(18, 25, 47, 0.6);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .presets-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-right: 4px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .preset-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .preset-btn:hover {
+      border-color: var(--accent);
+      background: #1f2d52;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) minmax(380px, 1.15fr);
+      gap: 16px;
+      padding: 16px 22px 28px;
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 12px 14px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    select, button {
+      font-family: inherit;
+    }
+    .mode-select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+    .btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+
+    textarea#editor {
+      width: 100%;
+      min-height: 520px;
+      flex: 1;
+      background: #090d1a;
+      color: #dbe7ff;
+      border: 0;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+    .editor-footer {
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .results-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 520px;
+    }
+    .empty-state {
+      color: var(--muted);
+      text-align: center;
+      margin: auto;
+      padding: 40px 20px;
+      font-size: 14px;
+    }
+    .banner {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .banner.exit-0 { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.45); }
+    .banner.exit-1 { background: var(--red-bg); border-color: rgba(244, 63, 94, 0.45); }
+    .banner.exit-2 { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.45); }
+    .banner.exit-3, .banner.exit-4 { background: var(--red-bg); border-color: rgba(244, 63, 94, 0.6); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--mono);
+      text-transform: uppercase;
+    }
+    .badge.proven, .badge.sat { background: var(--green-bg); color: var(--green); }
+    .badge.disproven, .badge.unsat { background: var(--red-bg); color: var(--red); }
+    .badge.unknown { background: var(--amber-bg); color: var(--amber); }
+    .badge.unsupported { background: var(--slate-bg); color: var(--slate); }
+    .badge.neutral { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); text-transform: none; }
+
+    .subcard {
+      background: #0e1427;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .subcard-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    table.witness {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+    table.witness th, table.witness td {
+      text-align: left;
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    table.witness th { color: var(--muted); font-weight: 600; }
+
+    .artifact-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(37, 51, 92, 0.5);
+    }
+    .artifact-row:last-child { border-bottom: 0; }
+    .sha { color: var(--muted); font-size: 11px; }
+
+    pre.codebox {
+      margin: 0;
+      padding: 10px;
+      background: #080c17;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-x: auto;
+      max-height: 280px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--panel);
+      color: var(--text);
+      border-color: var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>SProof Verification Workbench</h1>
+      <span id="versionTag">wire v2</span>
+    </div>
+    <div class="health-bar" id="healthBar">
+      <span class="pill"><span class="dot"></span>Connecting…</span>
+    </div>
+  </header>
+
+  <div class="presets">
+    <span class="presets-label">Examples:</span>
+    <button class="preset-btn" data-preset="ccre">CCRE Group Bug (exact)</button>
+    <button class="preset-btn" data-preset="weak">Weak Contract Adequacy</button>
+    <button class="preset-btn" data-preset="dispatch">Parcel Dispatch Gap &amp; Fix</button>
+    <button class="preset-btn" data-preset="certified_rewrite">Relational Law (Carcara Certified)</button>
+    <button class="preset-btn" data-preset="certified_sum">Linear Sum Bound (Carcara Certified)</button>
+    <button class="preset-btn" data-preset="huge">Huge Witness &gt; 2^53 (SMT)</button>
+    <button class="preset-btn" data-preset="infeasible">Infeasible Assumptions</button>
+    <button class="preset-btn" data-preset="invalid">Invalid Input (Exit 3)</button>
+  </div>
+
+  <main>
+    <section class="card">
+      <div class="card-header">
+        <h2>Verification Request (JSON)</h2>
+        <div class="controls">
+          <select id="modeSelect" class="mode-select" title="Switch model mode">
+            <option value="auto">mode: auto</option>
+            <option value="exact">mode: exact</option>
+            <option value="smt">mode: smt</option>
+            <option value="certified-smt">mode: certified-smt</option>
+          </select>
+          <button id="formatBtn" class="btn">Format</button>
+          <button id="runBtn" class="btn btn-primary">Run Verification</button>
+        </div>
+      </div>
+      <textarea id="editor" spellcheck="false"></textarea>
+      <div class="editor-footer">
+        <span>Shortcut: Cmd/Ctrl + Enter to run</span>
+        <span id="byteCount">0 bytes</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Verification Result &amp; Evidence</h2>
+        <div class="tabs">
+          <button class="tab-btn active" id="tabSummary">Summary</button>
+          <button class="tab-btn" id="tabRaw">Raw JSON</button>
+        </div>
+      </div>
+      <div class="results-body" id="resultsBody">
+        <div class="empty-state">
+          Pick an example above or edit the JSON request, then click <strong>Run Verification</strong>.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PRESETS = {
+      ccre: {
+        version: 2,
+        kind: "model",
+        mode: "auto",
+        variables: { p0: "bool", q0: "bool", p1: "bool", q1: "bool" },
+        assumptions: [],
+        obligations: [
+          {
+            id: "same-record",
+            claim: "equivalent",
+            left: ["or", ["and", "p0", "q0"], ["and", "p1", "q1"]],
+            right: ["and", ["or", "p0", "p1"], ["or", "q0", "q1"]]
+          }
+        ]
+      },
+      weak: {
+        version: 2,
+        kind: "model",
+        mode: "auto",
+        variables: { age: { int: [0, 130] }, eligible: "bool" },
+        assumptions: [],
+        obligations: [
+          {
+            id: "weak-contract",
+            claim: "possible",
+            expr: [
+              "and",
+              ["or", ["ge", "age", 18], ["not", "eligible"]],
+              ["not", ["eq", "eligible", ["ge", "age", 18]]]
+            ]
+          }
+        ]
+      },
+      dispatch: {
+        version: 2,
+        kind: "model",
+        mode: "exact",
+        variables: { kg: { int: [0, 100] } },
+        assumptions: [],
+        obligations: [
+          { id: "dispatch-gap", claim: "always", expr: ["or", ["lt", "kg", 10], ["gt", "kg", 10]] },
+          { id: "dispatch-complete", claim: "always", expr: ["or", ["lt", "kg", 10], ["ge", "kg", 10]] }
+        ]
+      },
+      certified_rewrite: {
+        version: 2,
+        kind: "model",
+        mode: "certified-smt",
+        variables: { a: "int", b: "int" },
+        assumptions: [],
+        obligations: [
+          {
+            id: "compare-rewrite",
+            claim: "equivalent",
+            left: ["gt", "a", "b"],
+            right: ["gt", ["sub", "a", "b"], 0]
+          }
+        ]
+      },
+      certified_sum: {
+        version: 2,
+        kind: "model",
+        mode: "certified-smt",
+        variables: { x: "int", y: "int" },
+        assumptions: [["ge", "x", 10], ["ge", "y", 5]],
+        obligations: [
+          {
+            id: "linear-sum-bound",
+            claim: "always",
+            expr: ["ge", ["add", "x", "y"], 15]
+          }
+        ]
+      },
+      huge: {
+        version: 2,
+        kind: "model",
+        mode: "smt",
+        variables: { big: "int" },
+        assumptions: [],
+        obligations: [
+          {
+            id: "beyond-safe-int",
+            claim: "possible",
+            expr: ["gt", "big", ["mul", 1000000, 9007199254740991]]
+          }
+        ]
+      },
+      infeasible: {
+        version: 2,
+        kind: "model",
+        mode: "exact",
+        variables: { x: { int: [0, 10] } },
+        assumptions: [["lt", "x", 5], ["gt", "x", 5]],
+        obligations: [
+          { id: "vacuous-always", claim: "always", expr: false },
+          { id: "vacuous-possible", claim: "possible", expr: true }
+        ]
+      },
+      invalid: {
+        version: 2,
+        kind: "model",
+        mode: "exact",
+        variables: { age: { int: [0, 130] } },
+        assumptions: [],
+        obligations: [
+          { id: "bad-ref", claim: "always", expr: ["ge", "missing_var", 18] }
+        ]
+      }
+    };
+
+    const editor = document.getElementById("editor");
+    const modeSelect = document.getElementById("modeSelect");
+    const byteCount = document.getElementById("byteCount");
+    const runBtn = document.getElementById("runBtn");
+    const resultsBody = document.getElementById("resultsBody");
+    const tabSummary = document.getElementById("tabSummary");
+    const tabRaw = document.getElementById("tabRaw");
+
+    let lastPayload = null;
+    let activeTab = "summary";
+
+    function updateByteCount() {
+      const n = new TextEncoder().encode(editor.value).length;
+      byteCount.textContent = `${n.toLocaleString()} bytes`;
+    }
+
+    function loadPreset(key) {
+      const obj = PRESETS[key];
+      editor.value = JSON.stringify(obj, null, 2);
+      if (obj.mode) modeSelect.value = obj.mode;
+      updateByteCount();
+    }
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => loadPreset(btn.dataset.preset));
+    });
+
+    editor.addEventListener("input", updateByteCount);
+
+    modeSelect.addEventListener("change", () => {
+      try {
+        const parsed = JSON.parse(editor.value);
+        if (parsed && typeof parsed === "object" && parsed.kind === "model") {
+          parsed.mode = modeSelect.value;
+          editor.value = JSON.stringify(parsed, null, 2);
+          updateByteCount();
+        }
+      } catch (_) {}
+    });
+
+    document.getElementById("formatBtn").addEventListener("click", () => {
+      try {
+        editor.value = JSON.stringify(JSON.parse(editor.value), null, 2);
+        updateByteCount();
+      } catch (e) {
+        alert("Invalid JSON: " + e.message);
+      }
+    });
+
+    tabSummary.addEventListener("click", () => {
+      activeTab = "summary";
+      tabSummary.classList.add("active");
+      tabRaw.classList.remove("active");
+      renderLast();
+    });
+    tabRaw.addEventListener("click", () => {
+      activeTab = "raw";
+      tabRaw.classList.add("active");
+      tabSummary.classList.remove("active");
+      renderLast();
+    });
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    async function fetchHealth() {
+      const bar = document.getElementById("healthBar");
+      try {
+        const res = await fetch("/v2/health");
+        const h = await res.json();
+        document.getElementById("versionTag").textContent = `${h.engine} ${h.engineVersion} · wire v${h.version}`;
+        const items = [
+          ["Exact Partition", h.backends.exact],
+          ["cvc5 SMT", h.backends.smtCvc5],
+          ["Carcara Certificates", h.backends.certifiedCarcara],
+          ["JBMC Bytecode", h.backends.javaBytecodeJbmc]
+        ];
+        bar.innerHTML = items
+          .map(([label, ok]) => `<span class="pill ${ok ? "ok" : "off"}"><span class="dot"></span>${esc(label)}</span>`)
+          .join("");
+      } catch (e) {
+        bar.innerHTML = `<span class="pill off"><span class="dot"></span>Service unreachable</span>`;
+      }
+    }
+
+    function exitSummary(code) {
+      if (code === 0) return "Exit 0 — Every obligation proven";
+      if (code === 1) return "Exit 1 — At least one obligation disproven";
+      if (code === 2) return "Exit 2 — Unknown or unsupported obligation";
+      if (code === 3) return "Exit 3 — Invalid request (rejected before check)";
+      return "Exit 4 — Internal integrity failure";
+    }
+
+    function renderWitnessTable(witness, details) {
+      const entries = Object.entries(witness || {});
+      let html = "";
+      if (entries.length) {
+        html += `<table class="witness"><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>`;
+        for (const [k, v] of entries) {
+          html += `<tr><td>${esc(k)}</td><td>${esc(JSON.stringify(v))}</td></tr>`;
+        }
+        html += `</tbody></table>`;
+      } else {
+        html += `<div class="meta-row">Witness: empty assignment <code>{}</code></div>`;
+      }
+      if (details && ("leftValue" in details || "rightValue" in details)) {
+        html += `<div class="meta-row" style="margin-top:6px;">
+          <span class="badge neutral">left = ${esc(JSON.stringify(details.leftValue))}</span>
+          <span class="badge neutral">right = ${esc(JSON.stringify(details.rightValue))}</span>
+        </div>`;
+      }
+      return html;
+    }
+
+    async function viewArtifact(runId, relPath, targetEl) {
+      targetEl.textContent = "Loading artifact…";
+      targetEl.style.display = "block";
+      try {
+        const res = await fetch(`/v2/runs/${encodeURIComponent(runId)}/artifacts/${relPath}`);
+        const text = await res.text();
+        targetEl.textContent = text;
+      } catch (e) {
+        targetEl.textContent = "Failed to load artifact: " + e.message;
+      }
+    }
+
+    function renderLast() {
+      if (!lastPayload) return;
+      const { httpStatus, exitCode, runId, body, elapsedMs } = lastPayload;
+
+      if (activeTab === "raw") {
+        resultsBody.innerHTML = `<pre class="codebox" style="max-height:620px;">${esc(JSON.stringify(body, null, 2))}</pre>`;
+        return;
+      }
+
+      if (body.error) {
+        resultsBody.innerHTML = `
+          <div class="banner exit-${exitCode}">
+            <strong>${esc(exitSummary(exitCode))}</strong>
+            <span class="badge neutral">HTTP ${httpStatus} · ${elapsedMs} ms</span>
+          </div>
+          <div class="subcard">
+            <div class="subcard-top">
+              <strong>Error: <code>${esc(body.error.code)}</code></strong>
+              <span class="badge neutral">path: ${esc(body.error.path || "/")}</span>
+            </div>
+            <div>${esc(body.error.message)}</div>
+          </div>`;
+        return;
+      }
+
+      const r = body.result;
+      let html = `
+        <div class="banner exit-${exitCode}">
+          <strong>${esc(exitSummary(exitCode))}</strong>
+          <span class="badge neutral">${elapsedMs} ms · run ${esc(runId.slice(0, 8))}</span>
+        </div>`;
+
+      if (r.feasibility) {
+        const f = r.feasibility;
+        html += `
+          <div class="subcard">
+            <div class="subcard-top">
+              <strong>Shared Feasibility</strong>
+              <span class="badge ${esc(f.status)}">${esc(f.status)}</span>
+            </div>
+            <div class="meta-row">
+              <span class="badge neutral">method: ${esc(f.method || "none")}</span>
+              <span class="badge neutral">basis: ${esc(f.basis)}</span>
+              ${f.reason ? `<span class="badge unknown">reason: ${esc(f.reason)}</span>` : ""}
+            </div>
+            ${f.witness ? renderWitnessTable(f.witness, f.details) : ""}
+          </div>`;
+      }
+
+      for (const ob of r.results || []) {
+        html += `
+          <div class="subcard">
+            <div class="subcard-top">
+              <div><strong>${esc(ob.id)}</strong> <span class="badge neutral">${esc(ob.claim)}</span></div>
+              <span class="badge ${esc(ob.status)}">${esc(ob.status)}</span>
+            </div>
+            <div class="meta-row">
+              <span class="badge neutral">method: ${esc(ob.method || "none")}</span>
+              <span class="badge neutral">basis: ${esc(ob.basis)}</span>
+              ${ob.reason ? `<span class="badge unknown">reason: ${esc(ob.reason)}</span>` : ""}
+              ${ob.details && ob.details.plannedCells !== undefined ? `<span class="badge neutral">cells: ${esc(ob.details.visitedCells)}/${esc(ob.details.plannedCells)}</span>` : ""}
+              ${ob.details && ob.details.checkStatus ? `<span class="badge neutral">carcara: ${esc(ob.details.checkStatus)}</span>` : ""}
+            </div>
+            ${ob.witness ? renderWitnessTable(ob.witness, ob.details) : ""}
+          </div>`;
+      }
+
+      if (r.toolchain && r.toolchain.length) {
+        html += `<div class="subcard"><strong>External Toolchain Used</strong>`;
+        for (const t of r.toolchain) {
+          html += `<div class="meta-row"><span class="badge neutral">${esc(t.name)}</span><span>${esc(t.version)}</span><span class="sha">${esc(t.sha256.slice(0, 16))}…</span></div>`;
+        }
+        html += `</div>`;
+      }
+
+      if (r.artifacts && r.artifacts.length) {
+        html += `<div class="subcard"><strong>Evidence Bundle Artifacts</strong><div id="artifactList">`;
+        r.artifacts.forEach((a, idx) => {
+          html += `
+            <div class="artifact-row">
+              <div><span>${esc(a.path)}</span> <span class="sha">(${esc(a.sha256.slice(0, 12))}…)</span></div>
+              <button class="btn art-view-btn" data-path="${esc(a.path)}" data-idx="${idx}">View</button>
+            </div>
+            <pre class="codebox" id="art-preview-${idx}" style="display:none;margin:6px 0;"></pre>`;
+        });
+        html += `</div></div>`;
+      }
+
+      resultsBody.innerHTML = html;
+      resultsBody.querySelectorAll(".art-view-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const preview = document.getElementById(`art-preview-${btn.dataset.idx}`);
+          if (preview.style.display === "block") {
+            preview.style.display = "none";
+          } else {
+            viewArtifact(runId, btn.dataset.path, preview);
+          }
+        });
+      });
+    }
+
+    async function runCheck() {
+      runBtn.disabled = true;
+      runBtn.textContent = "Verifying…";
+      const t0 = performance.now();
+      try {
+        const res = await fetch("/v2/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: editor.value
+        });
+        const elapsedMs = Math.round(performance.now() - t0);
+        const exitHeader = parseInt(res.headers.get("X-SProof-Exit-Code") || "4", 10);
+        const body = await res.json();
+        lastPayload = {
+          httpStatus: res.status,
+          exitCode: body.exitCode !== undefined ? body.exitCode : exitHeader,
+          runId: body.runId || "",
+          body,
+          elapsedMs
+        };
+        renderLast();
+      } catch (e) {
+        resultsBody.innerHTML = `<div class="banner exit-4"><strong>Request failed:</strong> ${esc(e.message)}</div>`;
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "Run Verification";
+      }
+    }
+
+    runBtn.addEventListener("click", runCheck);
+    editor.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        runCheck();
+      }
+    });
+
+    loadPreset("ccre");
+    fetchHealth();
+  </script>
+</body>
+</html>

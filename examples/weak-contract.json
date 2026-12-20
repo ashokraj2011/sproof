@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "kind": "model",
+  "mode": "auto",
+  "variables": {"age": {"int": [0, 130]}, "eligible": "bool"},
+  "assumptions": [],
+  "obligations": [
+    {
+      "id": "weak-contract",
+      "claim": "possible",
+      "expr": [
+        "and",
+        ["or", ["ge", "age", 18], ["not", "eligible"]],
+        ["not", ["eq", "eligible", ["ge", "age", 18]]]
+      ]
+    }
+  ]
+}
